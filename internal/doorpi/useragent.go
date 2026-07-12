@@ -1,6 +1,6 @@
 package doorpi
 
-import "github.com/dieklingel/doorpix/internal/transport/sip"
+import "github.com/dieklingel/doorpix/internal/api/sip"
 
 type UserAgent interface {
 	Invite(uri string) (*sip.CallInfo, error)

@@ -9,14 +9,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dieklingel/doorpix/internal/api/http"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/dieklingel/doorpix/internal/config"
 	"github.com/dieklingel/doorpix/internal/device/gpio"
 	"github.com/dieklingel/doorpix/internal/device/shell"
 	"github.com/dieklingel/doorpix/internal/doorpi"
 	"github.com/dieklingel/doorpix/internal/media/camera"
 	"github.com/dieklingel/doorpix/internal/oplog"
-	"github.com/dieklingel/doorpix/internal/transport/http"
-	"github.com/dieklingel/doorpix/internal/transport/sip"
 )
 
 type Server struct {

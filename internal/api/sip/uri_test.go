@@ -3,7 +3,7 @@ package sip_test
 import (
 	"testing"
 
-	"github.com/dieklingel/doorpix/internal/transport/sip"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/stretchr/testify/assert"
 )
 

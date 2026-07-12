@@ -1,7 +1,7 @@
 package sip
 
 import (
-	"github.com/dieklingel/doorpix/internal/transport/sip"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 )
 
 type UserAgent interface {

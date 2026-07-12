@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	cameradriver "github.com/dieklingel/doorpix/internal/transport/sip/driver/camera"
+	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
 	"github.com/dieklingel/go-pjproject/pjsua2"
 )
 

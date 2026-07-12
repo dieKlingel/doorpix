@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/dieklingel/doorpix/internal/transport/http/camera"
-	"github.com/dieklingel/doorpix/internal/transport/http/events"
-	"github.com/dieklingel/doorpix/internal/transport/http/healthz"
-	"github.com/dieklingel/doorpix/internal/transport/http/livez"
-	"github.com/dieklingel/doorpix/internal/transport/http/sip"
+	"github.com/dieklingel/doorpix/internal/api/http/camera"
+	"github.com/dieklingel/doorpix/internal/api/http/events"
+	"github.com/dieklingel/doorpix/internal/api/http/healthz"
+	"github.com/dieklingel/doorpix/internal/api/http/livez"
+	"github.com/dieklingel/doorpix/internal/api/http/sip"
 	"github.com/gorilla/mux"
 )
 

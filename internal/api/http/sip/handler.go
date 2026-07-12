@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/dieklingel/doorpix/internal/transport/sip"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/gorilla/mux"
 )
 

@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/dieklingel/doorpix/internal/transport/http/healthz"
+	"github.com/dieklingel/doorpix/internal/api/http/healthz"
 	"github.com/stretchr/testify/assert"
 )
 

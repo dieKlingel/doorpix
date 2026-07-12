@@ -1,7 +1,7 @@
 package doorpi_test
 
 import (
-	"github.com/dieklingel/doorpix/internal/transport/sip"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/stretchr/testify/mock"
 )
 
