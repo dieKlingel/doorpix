@@ -15,8 +15,7 @@ func TestCallService_OnCallEvent(t *testing.T) {
 		ua := &MockUserAgent{}
 		service := doorpi.NewSipService(ua)
 
-		service.Listen()
-		go service.Serve()
+		service.Start()
 
 		ua.On("Invite", "sip:test@example.com").Return(&sip.CallInfo{}, nil)
 		oplog.Dispatch("internal/doorpix/service/call/invite", "uri", "sip:test@example.com")
@@ -33,8 +32,7 @@ func TestCallService_OnMessageEvent(t *testing.T) {
 		ua := &MockUserAgent{}
 		service := doorpi.NewSipService(ua)
 
-		service.Listen()
-		go service.Serve()
+		service.Start()
 
 		ua.On("SendMessage", "sip:test@example.com", "Hello World").Return(nil)
 		oplog.Dispatch("internal/doorpix/service/call/message", "uri", "sip:test@example.com", "body", "Hello World")

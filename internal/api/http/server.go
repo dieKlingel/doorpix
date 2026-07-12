@@ -53,17 +53,18 @@ func NewServer(props ServerProps) *Server {
 	return &server
 }
 
-func (s *Server) Run() error {
+func (s *Server) Listen() error {
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", s.port),
 		Handler: s.router,
 	}
 	s.srv = server
 
-	return server.ListenAndServe()
+	go server.ListenAndServe()
+	return nil
 }
 
-func (s *Server) Stop(ctx context.Context) error {
+func (s *Server) Shutdown(ctx context.Context) error {
 	return s.srv.Shutdown(ctx)
 }
 

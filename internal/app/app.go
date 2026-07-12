@@ -1,4 +1,4 @@
-package server
+package app
 
 import (
 	"context"
@@ -6,25 +6,27 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"sync"
 	"time"
 
 	"github.com/dieklingel/doorpix/internal/api/http"
 	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/dieklingel/doorpix/internal/config"
-	"github.com/dieklingel/doorpix/internal/device/gpio"
-	"github.com/dieklingel/doorpix/internal/device/shell"
 	"github.com/dieklingel/doorpix/internal/doorpi"
+	"github.com/dieklingel/doorpix/internal/doorpi/gpio"
+	"github.com/dieklingel/doorpix/internal/doorpi/shell"
 	"github.com/dieklingel/doorpix/internal/media/camera"
 	"github.com/dieklingel/doorpix/internal/oplog"
 )
 
-type Server struct {
-	workers []Worker
+type App struct {
+	services  []Service
+	endpoints []Endpoint
 }
 
-func New(cfg *config.Config) *Server {
-	workers := make([]Worker, 0, 6)
+func New(cfg *config.Config) *App {
+	services := make([]Service, 0, 6)
+	endpoints := make([]Endpoint, 0)
+
 	cameraDriver := must(camera.NewGstDriver(fmt.Sprintf(`
 		%s ! tee name=tee
 			tee. ! queue ! valve name=valve-http-camera ! jpegenc ! appsink name=appsink-http-camera
@@ -50,7 +52,7 @@ func New(cfg *config.Config) *Server {
 
 		slog.Debug("server: create sip user agent", "username", props.Username, "realm", props.Realm, "domain", props.Domain, "whitelist", props.Whitelist)
 		userAgent = sip.NewUserAgent(props)
-		workers = append(workers, userAgent)
+		endpoints = append(endpoints, userAgent)
 	}
 
 	if cfg.HTTP.Enabled {
@@ -61,43 +63,51 @@ func New(cfg *config.Config) *Server {
 		}
 
 		slog.Debug("server: create http server", "port", cfg.HTTP.Port)
-		workers = append(workers, http.NewServer(props))
+		endpoints = append(endpoints, http.NewServer(props))
 	}
 
 	if cfg.GPIO.Enabled {
-		props := gpio.ControllerProps{
+		props := gpio.ServiceProps{
 			Chip:         cfg.GPIO.Chip,
 			Inputs:       cfg.GPIO.Inputs,
 			DebounceTime: cfg.GPIO.DebounceTime,
 		}
 
 		slog.Debug("server: create gpio controller", "chip", props.Chip, "debounce-time", props.DebounceTime, "inputs", props.Inputs)
-		workers = append(workers, gpio.NewController(props))
+		services = append(services, gpio.NewService(props))
 	}
 
 	if userAgent != nil {
-		workers = append(workers, doorpi.NewSipService(userAgent))
+		services = append(services, doorpi.NewSipService(userAgent))
 	}
-	workers = append(workers, doorpi.NewShellService(shell.NewController()))
-	workers = append(workers, NewEventMuxer(cfg.Events))
+	services = append(services, shell.NewShellService())
+	services = append(services, doorpi.NewEventMuxer(cfg.Events))
 
-	return &Server{
-		workers: workers,
+	return &App{
+		services:  services,
+		endpoints: endpoints,
 	}
 }
 
-func (s *Server) Exec() {
+func (s *App) Exec() {
 	// Startup
 	slog.Info("app server: starting up doorpix")
 	oplog.Dispatch("system/doorpix/lifecycle/booting", "lifecycle", "booting")
 
-	for _, worker := range s.workers {
-		go func() {
-			err := worker.Run()
-			if err != nil {
-				slog.Error("an error occoured running a worker", "error", err.Error())
-			}
-		}()
+	for _, service := range s.services {
+		err := service.Start()
+		if err != nil {
+			slog.Error("start service failed", "error", err.Error())
+			return
+		}
+	}
+
+	for _, endpoint := range s.endpoints {
+		err := endpoint.Listen()
+		if err != nil {
+			slog.Error("start endpoint failed", "error", err.Error())
+			return
+		}
 	}
 
 	oplog.Dispatch("system/doorpix/lifecycle/booted", "lifecycle", "booted")
@@ -113,18 +123,21 @@ func (s *Server) Exec() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 	defer cancel()
-	wg := sync.WaitGroup{}
 
-	for _, worker := range s.workers {
-		wg.Go(func() {
-			err := worker.Stop(ctx)
-			if err != nil {
-				slog.Error("an error occoured stopping a worker", "error", err.Error())
-			}
-		})
+	for _, endpoint := range s.endpoints {
+		err := endpoint.Shutdown(ctx)
+		if err != nil {
+			slog.Warn("shutdown endpoint failed", "error", err.Error())
+		}
 	}
 
-	wg.Wait()
+	for _, service := range s.services {
+		err := service.Stop(ctx)
+		if err != nil {
+			slog.Warn("stop service failed", "error", err.Error())
+		}
+	}
+
 	oplog.Dispatch("system/doorpix/lifecycle/shutdown", "lifecycle", "shutdown")
 }
 

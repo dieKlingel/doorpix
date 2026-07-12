@@ -1,8 +1,8 @@
-package server
+package app
 
 import "context"
 
-type Worker interface {
-	Run() error
+type Service interface {
+	Start() error
 	Stop(ctx context.Context) error
 }

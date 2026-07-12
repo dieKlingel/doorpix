@@ -10,6 +10,7 @@ import (
 type CallService struct {
 	done      chan struct{}
 	userAgent UserAgent
+	handler   *oplog.OplogHandler
 	invites   <-chan oplog.Event
 	messages  <-chan oplog.Event
 }
@@ -18,68 +19,49 @@ func NewSipService(userAgent UserAgent) *CallService {
 	return &CallService{
 		done:      make(chan struct{}),
 		userAgent: userAgent,
+		handler:   oplog.NewHandler(),
 	}
 }
 
-func (s *CallService) Listen() {
-	s.invites = oplog.On("internal/doorpix/service/call/invite")
-	s.messages = oplog.On("internal/doorpix/service/call/message")
-}
-
-func (s *CallService) Serve() error {
-	for {
-		select {
-		case <-s.done:
-			return nil
-		case input := <-s.invites:
-			slog.Debug("call invite: received new invite event", "event", input)
-			event := &CallEvent{}
-
-			err := oplog.UnmarshalEvent(input.Properties, event)
-			if err != nil {
-				slog.Error("call invite: cannot process event", "error", err.Error())
-				continue
-			}
-
-			_, err = s.userAgent.Invite(event.Uri)
-			if err != nil {
-				slog.Error("call invite: an error occoured inviting for a call", "error", err.Error())
-			}
-		case input := <-s.messages:
-			slog.Debug("call message: received new message event", "event", input)
-			event := &MessageEvent{}
-
-			err := oplog.UnmarshalEvent(input.Properties, event)
-			if err != nil {
-				slog.Error("call message: cannot process event", "error", err.Error())
-				continue
-			}
-
-			err = s.userAgent.SendMessage(event.Uri, event.Body)
-			if err != nil {
-				slog.Error("call message: an error occoured sending a message", "error", err.Error(), "uri", event.Uri)
-			}
-		}
-	}
-}
-
-func (s *CallService) Run() error {
-	if s.invites == nil {
-		s.Listen()
-	}
-
-	s.Serve()
+func (s *CallService) Start() error {
+	s.handler.HandlerFunc("internal/doorpix/service/call/invite", s.handleInvite)
+	s.handler.HandlerFunc("internal/doorpix/service/call/message", s.handleMessage)
 	return nil
 }
 
-func (s *CallService) Stop(ctx context.Context) error {
-	oplog.Off(s.invites)
-	oplog.Off(s.messages)
+func (s *CallService) handleInvite(input oplog.Event) {
+	slog.Debug("call invite: received new invite event", "event", input)
+	event := &CallEvent{}
 
-	select {
-	case s.done <- struct{}{}:
-	case <-ctx.Done():
+	err := oplog.UnmarshalEvent(input.Properties, event)
+	if err != nil {
+		slog.Error("call invite: cannot process event", "error", err.Error())
+		return
 	}
 
+	_, err = s.userAgent.Invite(event.Uri)
+	if err != nil {
+		slog.Error("call invite: an error occoured inviting for a call", "error", err.Error())
+	}
+}
+
+func (s *CallService) handleMessage(input oplog.Event) {
+	slog.Debug("call message: received new message event", "event", input)
+	event := &MessageEvent{}
+
+	err := oplog.UnmarshalEvent(input.Properties, event)
+	if err != nil {
+		slog.Error("call message: cannot process event", "error", err.Error())
+		return
+	}
+
+	err = s.userAgent.SendMessage(event.Uri, event.Body)
+	if err != nil {
+		slog.Error("call message: an error occoured sending a message", "error", err.Error(), "uri", event.Uri)
+	}
+}
+
+func (s *CallService) Stop(ctx context.Context) error {
+	s.handler.Shutdown()
 	return nil
 }

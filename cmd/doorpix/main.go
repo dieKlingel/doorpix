@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/dieklingel/doorpix/internal/app/server"
+	"github.com/dieklingel/doorpix/internal/app"
 	"github.com/dieklingel/doorpix/internal/config"
 )
 
@@ -20,6 +20,6 @@ func main() {
 	}
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
-	app := server.New(cfg)
+	app := app.New(cfg)
 	app.Exec()
 }

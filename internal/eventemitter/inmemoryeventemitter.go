@@ -7,6 +7,8 @@ import (
 	"path"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type InMemoryEventEmitter struct {
@@ -14,7 +16,7 @@ type InMemoryEventEmitter struct {
 	size      int
 	index     int
 	log       []Event
-	listeners map[string][]chan Event
+	listeners map[string]map[EventHandlerToken]EventHandler
 	mutex     sync.Mutex
 }
 
@@ -27,7 +29,7 @@ func NewEventEmitter() EventEmitter {
 		size:      size,
 		index:     index,
 		log:       make([]Event, 0, size),
-		listeners: make(map[string][]chan Event),
+		listeners: make(map[string]map[EventHandlerToken]EventHandler),
 	}
 }
 
@@ -52,8 +54,8 @@ func (e *InMemoryEventEmitter) DispatchEvent(event Event) error {
 		}
 
 		if match {
-			for _, channel := range v {
-				channel <- event
+			for _, handler := range v {
+				handler(event)
 			}
 		}
 	}
@@ -112,29 +114,27 @@ func (e *InMemoryEventEmitter) Dispatch(path string, args ...any) (Event, error)
 	return e.DispatchProperties(path, values)
 }
 
-func (e *InMemoryEventEmitter) On(path string) <-chan Event {
+func (e *InMemoryEventEmitter) On(path string, handler EventHandler) EventHandlerToken {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 
-	channel := make(chan Event)
 	if _, exists := e.listeners[path]; !exists {
-		e.listeners[path] = make([]chan Event, 0)
+		e.listeners[path] = make(map[EventHandlerToken]EventHandler)
 	}
 
-	e.listeners[path] = append(e.listeners[path], channel)
-	return channel
+	token := EventHandlerToken(uuid.NewString())
+	e.listeners[path][token] = handler
+	return token
 }
 
-func (e *InMemoryEventEmitter) Off(channel <-chan Event) bool {
+func (e *InMemoryEventEmitter) Off(token EventHandlerToken) bool {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 
-	for path, channels := range e.listeners {
-		for i, ch := range channels {
-			if ch == channel {
-				e.listeners[path] = append(e.listeners[path][:i], e.listeners[path][i+1:]...)
-				return true
-			}
+	for _, handlers := range e.listeners {
+		if _, exists := handlers[token]; exists {
+			delete(handlers, token)
+			return true
 		}
 	}
 

@@ -9,28 +9,28 @@ import (
 	"github.com/warthog618/go-gpiocdev"
 )
 
-type ControllerProps struct {
+type ServiceProps struct {
 	Chip         string
 	Inputs       []int
 	DebounceTime time.Duration
 }
 
-type Controller struct {
+type Service struct {
 	chip         string
 	inputs       []int
 	debounceTime time.Duration
 	lines        *gpiocdev.Lines
 }
 
-func NewController(props ControllerProps) *Controller {
-	return &Controller{
+func NewService(props ServiceProps) *Service {
+	return &Service{
 		chip:         props.Chip,
 		inputs:       props.Inputs,
 		debounceTime: props.DebounceTime,
 	}
 }
 
-func (c *Controller) Run() error {
+func (c *Service) Start() error {
 	lines, err := gpiocdev.RequestLines(
 		c.chip,
 		c.inputs,
@@ -49,7 +49,7 @@ func (c *Controller) Run() error {
 	return nil
 }
 
-func (c *Controller) OnGpioEvent(evt gpiocdev.LineEvent) {
+func (c *Service) OnGpioEvent(evt gpiocdev.LineEvent) {
 	edge := "unknown"
 	switch evt.Type {
 	case gpiocdev.LineEventFallingEdge:
@@ -67,7 +67,7 @@ func (c *Controller) OnGpioEvent(evt gpiocdev.LineEvent) {
 	)
 }
 
-func (c *Controller) Stop(ctx context.Context) error {
+func (c *Service) Stop(ctx context.Context) error {
 	if c.lines != nil {
 		err := c.lines.Close()
 		if err != nil {

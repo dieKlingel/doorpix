@@ -1,4 +1,4 @@
-package doorpi
+package shell
 
 import (
 	"github.com/dieklingel/doorpix/internal/oplog"

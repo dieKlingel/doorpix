@@ -7,6 +7,7 @@ import (
 )
 
 type Event = eventemitter.Event
+
 type Logger struct {
 	emitter eventemitter.EventEmitter
 	writer  Writer
@@ -24,12 +25,11 @@ func (l *Logger) SetWriter(wr Writer) {
 	l.writer = wr
 }
 
-func On(topic string) <-chan Event {
-	return logger.emitter.On(topic)
-}
-
-func Off(channel <-chan Event) bool {
-	return logger.emitter.Off(channel)
+func NewHandler() *OplogHandler {
+	return &OplogHandler{
+		emitter:  logger.emitter,
+		listners: make([]eventemitter.EventHandlerToken, 0),
+	}
 }
 
 func Dispatch(topic string, args ...any) {

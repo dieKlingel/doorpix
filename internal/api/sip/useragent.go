@@ -29,7 +29,7 @@ func NewUserAgent(props UserAgentProps) *UserAgent {
 	}
 }
 
-func (ua *UserAgent) Run() error {
+func (ua *UserAgent) Listen() error {
 	go osThread.run()
 
 	success := false
@@ -163,7 +163,7 @@ func (ua *UserAgent) SendMessage(uri string, body string) error {
 	return nil
 }
 
-func (ua *UserAgent) Stop(ctx context.Context) error {
+func (ua *UserAgent) Shutdown(ctx context.Context) error {
 	finished := make(chan struct{})
 
 	go osThread.invoke(func() {
