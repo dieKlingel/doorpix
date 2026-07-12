@@ -73,6 +73,9 @@ func (s *CallService) Run() error {
 }
 
 func (s *CallService) Stop(ctx context.Context) error {
+	oplog.Off(s.invites)
+	oplog.Off(s.messages)
+
 	select {
 	case s.done <- struct{}{}:
 	case <-ctx.Done():

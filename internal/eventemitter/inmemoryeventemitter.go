@@ -124,3 +124,19 @@ func (e *InMemoryEventEmitter) On(path string) <-chan Event {
 	e.listeners[path] = append(e.listeners[path], channel)
 	return channel
 }
+
+func (e *InMemoryEventEmitter) Off(channel <-chan Event) bool {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+
+	for path, channels := range e.listeners {
+		for i, ch := range channels {
+			if ch == channel {
+				e.listeners[path] = append(e.listeners[path][:i], e.listeners[path][i+1:]...)
+				return true
+			}
+		}
+	}
+
+	return false
+}
