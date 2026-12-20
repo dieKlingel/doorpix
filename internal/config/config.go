@@ -10,20 +10,20 @@ import (
 )
 
 type Config struct {
-	HTTP   HTTP           `yaml:"http"`
-	SIP    SIP            `yaml:"sip"`
-	GPIO   GPIO           `yaml:"gpio"`
-	Camera Camera         `yaml:"camera"`
-	Events []EventHandler `yaml:"events"`
+	Http   HttpConfig           `yaml:"http"`
+	Sip    SipConfig            `yaml:"sip"`
+	Gpio   GpioConfig           `yaml:"gpio"`
+	Camera Camera               `yaml:"camera"`
+	Events []EventHandlerConfig `yaml:"events"`
 }
 
 func Parse(content []byte) (*Config, error) {
 	var c Config = Config{
-		HTTP: HTTP{
+		Http: HttpConfig{
 			Enabled: true,
 			Port:    8080,
 		},
-		GPIO: GPIO{
+		Gpio: GpioConfig{
 			Enabled:      false,
 			DebounceTime: 200 * time.Millisecond,
 		},

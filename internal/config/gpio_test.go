@@ -15,7 +15,7 @@ func TestGPIO_UnmarshalYAML(t *testing.T) {
 			"chip: gpio0\r\n" +
 			"inputs: [1, 2, 3]\r\n"
 
-		gpio := &config.GPIO{}
+		gpio := &config.GpioConfig{}
 		err := yaml.Unmarshal([]byte(input), gpio)
 
 		assert.NoError(t, err)

@@ -11,7 +11,7 @@ type Step struct {
 	Properties map[string]any `yaml:"with"`
 }
 
-type EventHandler struct {
+type EventHandlerConfig struct {
 	Event string `yaml:"event"`
 	Steps []Step `yaml:"steps"`
 }

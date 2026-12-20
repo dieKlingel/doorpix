@@ -12,7 +12,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 	t.Run("with default", func(t *testing.T) {
 		t.Run("should keep default", func(t *testing.T) {
 			input := ""
-			output := &config.HTTP{
+			output := &config.HttpConfig{
 				Enabled: true,
 				Port:    1234,
 			}
@@ -27,7 +27,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 			input := "" +
 				"enabled: null\r\n" +
 				"port: null"
-			output := &config.HTTP{
+			output := &config.HttpConfig{
 				Enabled: true,
 				Port:    1234,
 			}
@@ -40,7 +40,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 
 		t.Run("should keep partial default", func(t *testing.T) {
 			input := "port: 4321"
-			output := &config.HTTP{
+			output := &config.HttpConfig{
 				Enabled: true,
 				Port:    1234,
 			}
@@ -55,7 +55,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 			input := "" +
 				"enabled: false\r\n" +
 				"port: 2314"
-			output := &config.HTTP{
+			output := &config.HttpConfig{
 				Enabled: true,
 				Port:    1234,
 			}
@@ -70,7 +70,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 	t.Run("without defaults", func(t *testing.T) {
 		t.Run("should fill with empty values", func(t *testing.T) {
 			input := ""
-			output := &config.HTTP{}
+			output := &config.HttpConfig{}
 
 			err := yaml.Unmarshal([]byte(input), output)
 			assert.NoError(t, err)
@@ -80,7 +80,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 
 		t.Run("should set partial values", func(t *testing.T) {
 			input := "port: 1234"
-			output := &config.HTTP{}
+			output := &config.HttpConfig{}
 
 			err := yaml.Unmarshal([]byte(input), output)
 			assert.NoError(t, err)
@@ -92,7 +92,7 @@ func TestHTTP_UnmarshalYAML(t *testing.T) {
 			input := "" +
 				"enabled: true\r\n" +
 				"port: 2468"
-			output := &config.HTTP{}
+			output := &config.HttpConfig{}
 
 			err := yaml.Unmarshal([]byte(input), output)
 			assert.NoError(t, err)

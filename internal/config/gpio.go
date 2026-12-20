@@ -6,14 +6,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type GPIO struct {
+type GpioConfig struct {
 	Enabled      bool
 	Chip         string
 	DebounceTime time.Duration
 	Inputs       []int
 }
 
-func (gpio *GPIO) UnmarshalYAML(node *yaml.Node) error {
+func (gpio *GpioConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
 		Enabled      Bool           `yaml:"enabled"`
 		Chip         string         `yaml:"chip"`

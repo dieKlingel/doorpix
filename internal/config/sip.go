@@ -2,7 +2,7 @@ package config
 
 import "gopkg.in/yaml.v3"
 
-type SIP struct {
+type SipConfig struct {
 	Enabled     bool
 	Username    string
 	Password    string
@@ -12,7 +12,7 @@ type SIP struct {
 	Whitelist   []string
 }
 
-func (sip *SIP) UnmarshalYAML(node *yaml.Node) error {
+func (sip *SipConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
 		Enabled     Bool     `yaml:"enabled"`
 		Username    string   `yaml:"username"`

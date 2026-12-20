@@ -7,8 +7,7 @@ import (
 
 	"github.com/dieklingel/doorpix/internal/api/http/camera"
 	"github.com/dieklingel/doorpix/internal/api/http/events"
-	"github.com/dieklingel/doorpix/internal/api/http/healthz"
-	"github.com/dieklingel/doorpix/internal/api/http/livez"
+
 	"github.com/dieklingel/doorpix/internal/api/http/sip"
 	"github.com/gorilla/mux"
 )
@@ -16,7 +15,7 @@ import (
 const DefaultPort = 8080
 
 type ServerProps struct {
-	Port      *int
+	Port      int
 	Webcam    camera.Webcam
 	UserAgent sip.UserAgent
 }
@@ -31,8 +30,8 @@ func NewServer(props ServerProps) *Server {
 	router := mux.NewRouter()
 
 	port := DefaultPort
-	if props.Port != nil {
-		port = *props.Port
+	if props.Port <= 0 {
+		port = props.Port
 	}
 
 	server := Server{
@@ -40,8 +39,9 @@ func NewServer(props ServerProps) *Server {
 		port:   port,
 	}
 
-	server.Subrouter("/livez", livez.Handler())
-	server.Subrouter("/healthz", healthz.Handler())
+	router.HandleFunc("/livez", server.livez)
+	router.HandleFunc("/healthz", server.healthz)
+
 	if props.Webcam != nil {
 		server.Subrouter("/camera", camera.Handler(props.Webcam))
 	}
@@ -65,6 +65,10 @@ func (s *Server) Listen() error {
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
+	if s.srv == nil {
+		return nil
+	}
+
 	return s.srv.Shutdown(ctx)
 }
 

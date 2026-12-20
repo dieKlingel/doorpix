@@ -2,12 +2,12 @@ package config
 
 import "gopkg.in/yaml.v3"
 
-type HTTP struct {
+type HttpConfig struct {
 	Enabled bool
 	Port    int
 }
 
-func (http *HTTP) UnmarshalYAML(node *yaml.Node) error {
+func (http *HttpConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
 		Enabled *Bool `yaml:"enabled"`
 		Port    *Int  `yaml:"port"`
