@@ -9,7 +9,7 @@ import (
 	"github.com/go-gst/go-gst/gst/app"
 )
 
-type Webcam struct {
+type Device struct {
 	name   string
 	driver Driver
 
@@ -17,8 +17,8 @@ type Webcam struct {
 	mutex    sync.Mutex
 }
 
-func NewWebcam(name string, driver Driver) (*Webcam, error) {
-	webcam := &Webcam{
+func NewDevice(name string, driver Driver) (*Device, error) {
+	device := &Device{
 		name:     name,
 		driver:   driver,
 		sessions: make(map[string]*session),
@@ -30,13 +30,13 @@ func NewWebcam(name string, driver Driver) (*Webcam, error) {
 	}
 
 	appsink.SetCallbacks(&app.SinkCallbacks{
-		NewSampleFunc: webcam.onNewSample,
+		NewSampleFunc: device.onNewSample,
 	})
 
-	return webcam, nil
+	return device, nil
 }
 
-func (w *Webcam) Start() (Session, error) {
+func (w *Device) Start() (Stream, error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
@@ -54,7 +54,7 @@ func (w *Webcam) Start() (Session, error) {
 
 	session := &session{
 		name:   sessionName,
-		webcam: w,
+		device: w,
 		frame:  make(chan []byte),
 	}
 	w.sessions[sessionName] = session
@@ -63,7 +63,7 @@ func (w *Webcam) Start() (Session, error) {
 	return session, nil
 }
 
-func (w *Webcam) stop(session *session) error {
+func (w *Device) stop(session *session) error {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
@@ -78,7 +78,7 @@ func (w *Webcam) stop(session *session) error {
 	return w.driver.Stop(w.name)
 }
 
-func (w *Webcam) onNewSample(sink *app.Sink) gst.FlowReturn {
+func (w *Device) onNewSample(sink *app.Sink) gst.FlowReturn {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 

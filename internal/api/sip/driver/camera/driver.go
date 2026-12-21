@@ -18,12 +18,12 @@ const (
 )
 
 type Webcam interface {
-	Start() (camera.Session, error)
+	Start() (camera.Stream, error)
 }
 
 type CameraDriver struct {
 	webcam   Webcam
-	sessions map[uintptr]camera.Session
+	sessions map[uintptr]camera.Stream
 }
 
 var driver *CameraDriver = nil
@@ -35,7 +35,7 @@ func Register(name string, webcam Webcam) error {
 
 	driver = &CameraDriver{
 		webcam:   webcam,
-		sessions: make(map[uintptr]camera.Session),
+		sessions: make(map[uintptr]camera.Stream),
 	}
 
 	status := C.Register(C.factory_options{

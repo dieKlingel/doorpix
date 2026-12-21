@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/dieklingel/doorpix/internal/api/http/camera"
-	"github.com/dieklingel/doorpix/internal/api/http/events"
+	"github.com/dieklingel/doorpix/internal/eventbus"
+	"github.com/dieklingel/doorpix/internal/media/camera"
 
 	"github.com/dieklingel/doorpix/internal/api/http/sip"
 	"github.com/gorilla/mux"
@@ -16,14 +16,17 @@ const DefaultPort = 8080
 
 type ServerProps struct {
 	Port      int
-	Webcam    camera.Webcam
+	Camera    *camera.Device
 	UserAgent sip.UserAgent
+	EventBus  *eventbus.Bus
 }
 
 type Server struct {
-	router *mux.Router
-	port   int
-	srv    *http.Server
+	router   *mux.Router
+	port     int
+	srv      *http.Server
+	camera   *camera.Device
+	eventbus *eventbus.Bus
 }
 
 func NewServer(props ServerProps) *Server {
@@ -35,20 +38,21 @@ func NewServer(props ServerProps) *Server {
 	}
 
 	server := Server{
-		router: router,
-		port:   port,
+		router:   router,
+		port:     port,
+		camera:   props.Camera,
+		eventbus: props.EventBus,
 	}
 
-	router.HandleFunc("/livez", server.livez)
-	router.HandleFunc("/healthz", server.healthz)
+	router.HandleFunc("/livez", server.getLiveness).Methods(http.MethodGet)
+	router.HandleFunc("/healthz", server.getHealthiness).Methods(http.MethodGet)
+	router.HandleFunc("/camera/stream", server.getCameraStream).Methods(http.MethodGet)
+	router.HandleFunc("/camera/snapshot", server.getCameraSnapshot).Methods(http.MethodGet)
+	router.HandleFunc("/events", server.createEvent).Methods(http.MethodPost)
 
-	if props.Webcam != nil {
-		server.Subrouter("/camera", camera.Handler(props.Webcam))
-	}
 	if props.UserAgent != nil {
 		server.Subrouter("/sip", sip.Handler(props.UserAgent))
 	}
-	server.Subrouter("/events", events.Handler())
 
 	return &server
 }

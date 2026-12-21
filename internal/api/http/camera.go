@@ -1,45 +1,28 @@
-package camera
+package http
 
 import (
 	"log/slog"
 	"net/http"
-
-	"github.com/gorilla/mux"
 )
 
-type handler struct {
-	webcam Webcam
-}
-
-func Handler(webcam Webcam) http.Handler {
-	router := mux.NewRouter()
-
-	handler := &handler{webcam: webcam}
-
-	router.HandleFunc("/stream", handler.handleStream).Methods("GET")
-	router.HandleFunc("/snapshot", handler.handleSnapshot).Methods("GET")
-
-	return router
-}
-
-func (h *handler) handleStream(w http.ResponseWriter, r *http.Request) {
+func (h *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("handle camera stream")
 
-	if h.webcam == nil {
-		http.Error(w, "camera not configured", http.StatusInternalServerError)
+	if h.camera == nil {
+		http.Error(w, "camera not configured", http.StatusPreconditionFailed)
 		return
 	}
 
-	session, err := h.webcam.Start()
+	stream, err := h.camera.Start()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	defer func() {
-		err = session.Stop()
+		err = stream.Stop()
 		if err != nil {
-			slog.Error("error stopping webcam", "error", err)
+			slog.Error("error stopping camera", "error", err)
 		}
 	}()
 
@@ -48,7 +31,7 @@ func (h *handler) handleStream(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
-		case frame, ok := <-session.Frame():
+		case frame, ok := <-stream.Frame():
 			if !ok {
 				slog.Warn("no frame was received from the camera, canceling the stream")
 				break
@@ -62,15 +45,15 @@ func (h *handler) handleStream(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *handler) handleSnapshot(w http.ResponseWriter, r *http.Request) {
+func (h *Server) getCameraSnapshot(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("handle camera snapshot")
 
-	if h.webcam == nil {
-		http.Error(w, "camera not configured", http.StatusInternalServerError)
+	if h.camera == nil {
+		http.Error(w, "camera not configured", http.StatusPreconditionRequired)
 		return
 	}
 
-	session, err := h.webcam.Start()
+	session, err := h.camera.Start()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

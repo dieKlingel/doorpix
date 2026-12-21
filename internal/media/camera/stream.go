@@ -5,19 +5,19 @@ import (
 	"math/rand/v2"
 )
 
-type Session interface {
+type Stream interface {
 	Stop() error
 	Frame() chan []byte
 }
 
 type session struct {
 	name   string
-	webcam *Webcam
+	device *Device
 	frame  chan []byte
 }
 
 func (session *session) Stop() error {
-	session.webcam.stop(session)
+	session.device.stop(session)
 	close(session.frame)
 
 	return nil

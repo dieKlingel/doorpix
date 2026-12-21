@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -10,6 +11,7 @@ import (
 	"github.com/dieklingel/doorpix/internal/api/http"
 	"github.com/dieklingel/doorpix/internal/config"
 	"github.com/dieklingel/doorpix/internal/eventbus"
+	"github.com/dieklingel/doorpix/internal/media/camera"
 )
 
 func main() {
@@ -25,9 +27,27 @@ func main() {
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
 
+	cameraDriver, err := camera.NewGstDriver(fmt.Sprintf(`
+		%s ! tee name=tee
+			tee. ! queue ! valve name=valve-http-camera ! jpegenc ! appsink name=appsink-http-camera
+			tee. ! queue ! valve name=valve-sip-camera ! videoscale ! videoconvert ! video/x-raw,format=I420,width=720,height=480 ! appsink name=appsink-sip-camera
+		`,
+		cfg.Camera.Device,
+	))
+	if err != nil {
+		panic(err.Error())
+	}
+
+	cameraDevice, err := camera.NewDevice("http-camera", cameraDriver)
+	if err != nil {
+		panic(err.Error())
+	}
+
 	bus := eventbus.NewBus()
 	httpserver := http.NewServer(http.ServerProps{
-		Port: cfg.Http.Port,
+		Port:     cfg.Http.Port,
+		EventBus: bus,
+		Camera:   cameraDevice,
 	})
 
 	registry := actions.NewRegistry()
@@ -57,6 +77,7 @@ func main() {
 		}
 	}
 
+	slog.Info("doorpix.running")
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt)
 	<-c
