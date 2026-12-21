@@ -3,8 +3,8 @@ package sip
 import (
 	"fmt"
 	"log/slog"
+	"strconv"
 
-	"github.com/dieklingel/doorpix/internal/oplog"
 	"github.com/dieklingel/go-pjproject/pjsua2"
 )
 
@@ -45,7 +45,12 @@ func (c *Call) OnCallState(param pjsua2.OnCallStateParam) {
 	remote := Uri(info.GetRemoteUri())
 
 	slog.Info("call state changed", "callId", id, "state", state, "text", stateText, "remote", remote)
-	oplog.Dispatch(fmt.Sprintf("system/doorpix/calls/%d/state", id), "id", id, "state", state, "text", stateText, "remote", remote)
+	c.account.eventbus.Emit(fmt.Sprintf("system/doorpix/calls/%d/state", id), CallStateChangedEvent{
+		Id:        strconv.Itoa(id),
+		State:     int(state),
+		StateText: stateText,
+		Remote:    remote,
+	})
 
 	switch state {
 	case pjsua2.PJSIP_INV_STATE_DISCONNECTED:

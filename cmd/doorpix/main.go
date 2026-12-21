@@ -6,9 +6,11 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/dieklingel/doorpix/internal/actions"
 	"github.com/dieklingel/doorpix/internal/api/http"
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/dieklingel/doorpix/internal/config"
 	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/dieklingel/doorpix/internal/media/camera"
@@ -27,27 +29,30 @@ func main() {
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
 
-	cameraDriver, err := camera.NewGstDriver(fmt.Sprintf(`
+	gstdriver := must(camera.NewGstDriver(fmt.Sprintf(`
 		%s ! tee name=tee
 			tee. ! queue ! valve name=valve-http-camera ! jpegenc ! appsink name=appsink-http-camera
 			tee. ! queue ! valve name=valve-sip-camera ! videoscale ! videoconvert ! video/x-raw,format=I420,width=720,height=480 ! appsink name=appsink-sip-camera
 		`,
 		cfg.Camera.Device,
-	))
-	if err != nil {
-		panic(err.Error())
-	}
-
-	cameraDevice, err := camera.NewDevice("http-camera", cameraDriver)
-	if err != nil {
-		panic(err.Error())
-	}
+	)))
 
 	bus := eventbus.NewBus()
+
+	useragent := sip.NewUserAgent(sip.UserAgentProps{
+		Username:  cfg.Sip.Username,
+		Password:  cfg.Sip.Password,
+		Realm:     cfg.Sip.Realm,
+		Domain:    cfg.Sip.Server,
+		Whitelist: cfg.Sip.Whitelist,
+		Webcam:    must(camera.NewDevice("sip-camera", gstdriver)),
+		EventBus:  bus,
+	})
+
 	httpserver := http.NewServer(http.ServerProps{
 		Port:     cfg.Http.Port,
 		EventBus: bus,
-		Camera:   cameraDevice,
+		Camera:   must(camera.NewDevice("http-camera", gstdriver)),
 	})
 
 	registry := actions.NewRegistry()
@@ -70,6 +75,13 @@ func main() {
 		runner.Handle(eventhandler.Event, steps)
 	}
 
+	if cfg.Sip.Enabled {
+		err := useragent.Listen()
+		if err != nil {
+			panic(err.Error())
+		}
+	}
+
 	if cfg.Http.Enabled {
 		err := httpserver.Listen()
 		if err != nil {
@@ -82,9 +94,24 @@ func main() {
 	signal.Notify(c, os.Interrupt)
 	<-c
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+	defer cancel()
+
 	err = httpserver.Shutdown(ctx)
 	if err != nil {
 		panic(err.Error())
 	}
+
+	err = useragent.Shutdown(ctx)
+	if err != nil {
+		panic(err.Error())
+	}
+}
+
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+
+	return value
 }

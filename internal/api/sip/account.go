@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
-	"github.com/dieklingel/doorpix/internal/oplog"
+	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/dieklingel/go-pjproject/pjsua2"
 )
 
@@ -14,6 +15,7 @@ type Account struct {
 	delegate  pjsua2.Account
 	calls     map[int]*Call
 	whitelist []string
+	eventbus  *eventbus.Bus
 }
 
 type AccountProps struct {
@@ -22,12 +24,14 @@ type AccountProps struct {
 	Realm     string
 	Domain    string
 	Whitelist []string
+	eventbus  *eventbus.Bus
 }
 
 func NewAccount(props AccountProps) (*Account, error) {
 	acc := &Account{
 		calls:     make(map[int]*Call),
 		whitelist: props.Whitelist,
+		eventbus:  props.eventbus,
 	}
 
 	username := props.Username
@@ -95,17 +99,31 @@ func (acc *Account) OnIncomingCall(param pjsua2.OnIncomingCallParam) {
 	isWhitelisted := slices.Contains(acc.whitelist, from)
 
 	slog.Info("account: received incomming call", "callId", id, "from", from, "to", to, "whitelisted", isWhitelisted, "whitelist", acc.whitelist)
-	oplog.Dispatch(fmt.Sprintf("system/doorpix/calls:incomming/%s", from), "id", id, "from", from, "to", to)
+	acc.eventbus.Emit(fmt.Sprintf("system/doorpix/calls:incomming/%s", from), IncommingCallEvent{
+		Id:   strconv.Itoa(id),
+		To:   to,
+		From: from,
+	})
 
 	op := pjsua2.NewCallOpParam()
 	if isWhitelisted {
 		op.SetStatusCode(pjsua2.PJSIP_SC_OK)
 		call.delegate.Answer(op)
-		oplog.Dispatch(fmt.Sprintf("system/doorpix/calls:answer/%s", from), "id", id, "from", from, "to", to)
+
+		acc.eventbus.Emit(fmt.Sprintf("system/doorpix/calls:answer/%s", from), IncommingCallAnsweredEvent{
+			Id:   strconv.Itoa(id),
+			To:   to,
+			From: from,
+		})
 	} else {
 		op.SetStatusCode(pjsua2.PJSIP_SC_DECLINE)
 		call.delegate.Answer(op)
-		oplog.Dispatch(fmt.Sprintf("system/doorpix/call:decline/%s", from), "id", id, "from", from, "to", to)
+
+		acc.eventbus.Emit(fmt.Sprintf("system/doorpix/call:decline/%s", from), IncommingCallDeclinedEvent{
+			Id:   strconv.Itoa(id),
+			To:   to,
+			From: from,
+		})
 	}
 }
 
@@ -119,6 +137,11 @@ func (acc *Account) OnRegState(param pjsua2.OnRegStateParam) {
 	code := param.GetCode()
 
 	slog.Info("account: registration state changed", "status", status, "reason", reason, "code", code)
+	acc.eventbus.Emit("system/doorpix/sip/account/state", RegistrationStateChangedEvent{
+		Status: status,
+		Reason: reason,
+		Code:   int(code),
+	})
 }
 
 func (acc *Account) OnIncomingSubscribe(arg2 pjsua2.OnIncomingSubscribeParam) {

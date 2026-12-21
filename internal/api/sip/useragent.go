@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
+	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/dieklingel/go-pjproject/pjsua2"
 )
 
@@ -15,6 +16,7 @@ type UserAgentProps struct {
 	Domain    string
 	Webcam    cameradriver.Webcam
 	Whitelist []string
+	EventBus  *eventbus.Bus
 }
 
 type UserAgent struct {
@@ -55,6 +57,7 @@ func (ua *UserAgent) Listen() error {
 		Realm:     ua.props.Realm,
 		Domain:    ua.props.Domain,
 		Whitelist: ua.props.Whitelist,
+		eventbus:  ua.props.EventBus,
 	})
 
 	ua.account = acc
@@ -164,6 +167,11 @@ func (ua *UserAgent) SendMessage(uri string, body string) error {
 }
 
 func (ua *UserAgent) Shutdown(ctx context.Context) error {
+	if osThread.endpoint == nil {
+		// no endpoint was create, nothing to shutdown
+		return nil
+	}
+
 	finished := make(chan struct{})
 
 	go osThread.invoke(func() {
