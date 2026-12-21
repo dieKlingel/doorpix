@@ -2,10 +2,8 @@ package gpio
 
 import (
 	"context"
-	"fmt"
 	"time"
 
-	"github.com/dieklingel/doorpix/internal/oplog"
 	"github.com/warthog618/go-gpiocdev"
 )
 
@@ -50,7 +48,7 @@ func (c *Service) Start() error {
 }
 
 func (c *Service) OnGpioEvent(evt gpiocdev.LineEvent) {
-	edge := "unknown"
+	/* edge := "unknown"
 	switch evt.Type {
 	case gpiocdev.LineEventFallingEdge:
 		edge = "falling"
@@ -58,13 +56,13 @@ func (c *Service) OnGpioEvent(evt gpiocdev.LineEvent) {
 		edge = "rising"
 	}
 
-	oplog.Dispatch(
+	// TODO emit event
 		fmt.Sprintf("system/doorpix/gpio/%d/%s", evt.Offset, edge),
 		"edge", edge,
 		"input", evt.Offset,
 		"chip", c.chip,
 		"timestamp", evt.Timestamp,
-	)
+	*/
 }
 
 func (c *Service) Stop(ctx context.Context) error {
