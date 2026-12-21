@@ -18,7 +18,7 @@ func TestBoolUnmarshalYAML(t *testing.T) {
 
 		for _, input := range truhtyValues {
 			parsed := struct {
-				Value config.Bool `yaml:"value"`
+				Value config.BoolTmpl `yaml:"value"`
 			}{}
 			err := yaml.Unmarshal([]byte(input), &parsed)
 
@@ -36,7 +36,7 @@ func TestBoolUnmarshalYAML(t *testing.T) {
 
 		for _, input := range falsyValues {
 			parsed := struct {
-				Value config.Bool `yaml:"value"`
+				Value config.BoolTmpl `yaml:"value"`
 			}{}
 			err := yaml.Unmarshal([]byte(input), &parsed)
 
@@ -54,7 +54,7 @@ func TestBoolUnmarshalYAML(t *testing.T) {
 
 		for _, input := range invalidValues {
 			parsed := struct {
-				Value config.Bool `yaml:"value"`
+				Value config.BoolTmpl `yaml:"value"`
 			}{}
 
 			err := yaml.Unmarshal([]byte(input), &parsed)

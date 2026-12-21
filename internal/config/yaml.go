@@ -1,15 +1,18 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"strings"
+	"text/template"
 
 	"gopkg.in/yaml.v3"
 )
 
-type Bool bool
+type BoolTmpl bool
 
-func (b *Bool) UnmarshalYAML(node *yaml.Node) error {
+func (b *BoolTmpl) UnmarshalYAML(node *yaml.Node) error {
 	var raw any
 	if err := node.Decode(&raw); err != nil {
 		return err
@@ -17,13 +20,13 @@ func (b *Bool) UnmarshalYAML(node *yaml.Node) error {
 
 	switch v := raw.(type) {
 	case bool:
-		*b = Bool(v)
+		*b = BoolTmpl(v)
 	case int:
 		switch v {
 		case 0:
-			*b = Bool(false)
+			*b = BoolTmpl(false)
 		case 1:
-			*b = Bool(true)
+			*b = BoolTmpl(true)
 		default:
 			return errors.Join(
 				ErrUnexpectedInput,
@@ -31,11 +34,22 @@ func (b *Bool) UnmarshalYAML(node *yaml.Node) error {
 			)
 		}
 	case string:
-		switch v {
-		case "true", "True", "TRUE":
-			*b = Bool(true)
-		case "false", "False", "FALSE":
-			*b = Bool(false)
+		tmpl, err := template.New("").Parse(v)
+		if err != nil {
+			return err
+		}
+
+		buff := bytes.Buffer{}
+		err = tmpl.Execute(&buff, EnvVars())
+		if err != nil {
+			return err
+		}
+
+		switch strings.TrimSpace(buff.String()) {
+		case "true", "True", "TRUE", "yes", "1":
+			*b = BoolTmpl(true)
+		case "false", "False", "FALSE", "no", "0":
+			*b = BoolTmpl(false)
 		default:
 			return errors.Join(
 				ErrUnexpectedInput,
@@ -52,9 +66,9 @@ func (b *Bool) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-type Int int
+type IntTmpl int
 
-func (i *Int) UnmarshalYAML(node *yaml.Node) error {
+func (i *IntTmpl) UnmarshalYAML(node *yaml.Node) error {
 	var raw any
 	if err := node.Decode(&raw); err != nil {
 		return err
@@ -62,13 +76,24 @@ func (i *Int) UnmarshalYAML(node *yaml.Node) error {
 
 	switch v := raw.(type) {
 	case int:
-		*i = Int(v)
+		*i = IntTmpl(v)
 	case string:
+		tmpl, err := template.New("").Parse(v)
+		if err != nil {
+			return err
+		}
+
+		buff := bytes.Buffer{}
+		err = tmpl.Execute(&buff, EnvVars())
+		if err != nil {
+			return err
+		}
+
 		var parsed int
-		if _, err := fmt.Sscanf(v, "%d", &parsed); err != nil {
+		if _, err := fmt.Sscanf(strings.TrimSpace(buff.String()), "%d", &parsed); err != nil {
 			return &yaml.TypeError{Errors: []string{"invalid integer value: " + v}}
 		}
-		*i = Int(parsed)
+		*i = IntTmpl(parsed)
 	default:
 		return errors.Join(
 			ErrUnexpectedInput,
@@ -76,5 +101,28 @@ func (i *Int) UnmarshalYAML(node *yaml.Node) error {
 		)
 	}
 
+	return nil
+}
+
+type StringTmpl string
+
+func (s *StringTmpl) UnmarshalYAML(node *yaml.Node) error {
+	var raw string
+	if err := node.Decode(&raw); err != nil {
+		return err
+	}
+
+	tmpl, err := template.New("").Parse(raw)
+	if err != nil {
+		return err
+	}
+
+	buff := bytes.Buffer{}
+	err = tmpl.Execute(&buff, EnvVars())
+	if err != nil {
+		return err
+	}
+
+	*s = StringTmpl(buff.String())
 	return nil
 }

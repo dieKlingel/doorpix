@@ -2,13 +2,13 @@ package config
 
 import "gopkg.in/yaml.v3"
 
-type Camera struct {
+type CameraConfig struct {
 	Device string
 }
 
-func (camera *Camera) UnmarshalYAML(node *yaml.Node) error {
+func (camera *CameraConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
-		Device *string
+		Device *StringTmpl
 	}{}
 
 	if err := node.Decode(&raw); err != nil {
@@ -16,7 +16,8 @@ func (camera *Camera) UnmarshalYAML(node *yaml.Node) error {
 	}
 
 	if raw.Device != nil {
-		camera.Device = *raw.Device
+		camera.Device = string(*raw.Device)
 	}
+
 	return nil
 }

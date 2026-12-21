@@ -12,7 +12,7 @@ func TestCamera_UnmarshalYAML(t *testing.T) {
 	t.Run("with default", func(t *testing.T) {
 		t.Run("should keep default", func(t *testing.T) {
 			input := ""
-			output := &config.Camera{
+			output := &config.CameraConfig{
 				Device: "default value",
 			}
 
@@ -23,7 +23,7 @@ func TestCamera_UnmarshalYAML(t *testing.T) {
 
 		t.Run("should keep default when null", func(t *testing.T) {
 			input := "device: null"
-			output := &config.Camera{
+			output := &config.CameraConfig{
 				Device: "default value",
 			}
 
@@ -34,7 +34,7 @@ func TestCamera_UnmarshalYAML(t *testing.T) {
 
 		t.Run("should overwrite all defaults", func(t *testing.T) {
 			input := "device: hello"
-			output := &config.Camera{
+			output := &config.CameraConfig{
 				Device: "default value",
 			}
 
@@ -47,7 +47,7 @@ func TestCamera_UnmarshalYAML(t *testing.T) {
 	t.Run("without defaults", func(t *testing.T) {
 		t.Run("should fill with empty values", func(t *testing.T) {
 			input := ""
-			output := &config.Camera{}
+			output := &config.CameraConfig{}
 
 			err := yaml.Unmarshal([]byte(input), output)
 			assert.NoError(t, err)
@@ -56,7 +56,7 @@ func TestCamera_UnmarshalYAML(t *testing.T) {
 
 		t.Run("should set all values", func(t *testing.T) {
 			input := "device: hello"
-			output := &config.Camera{}
+			output := &config.CameraConfig{}
 
 			err := yaml.Unmarshal([]byte(input), output)
 			assert.NoError(t, err)

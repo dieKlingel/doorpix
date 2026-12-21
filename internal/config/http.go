@@ -9,8 +9,8 @@ type HttpConfig struct {
 
 func (http *HttpConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
-		Enabled *Bool `yaml:"enabled"`
-		Port    *Int  `yaml:"port"`
+		Enabled *BoolTmpl `yaml:"enabled"`
+		Port    *IntTmpl  `yaml:"port"`
 	}{}
 
 	if err := node.Decode(&raw); err != nil {

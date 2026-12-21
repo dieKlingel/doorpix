@@ -15,10 +15,10 @@ type GpioConfig struct {
 
 func (gpio *GpioConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
-		Enabled      Bool           `yaml:"enabled"`
-		Chip         string         `yaml:"chip"`
+		Enabled      BoolTmpl       `yaml:"enabled"`
+		Chip         StringTmpl     `yaml:"chip"`
 		DebounceTime *time.Duration `yaml:"debounce-time"`
-		Inputs       []Int          `yaml:"inputs"`
+		Inputs       []IntTmpl      `yaml:"inputs"`
 	}{
 		Enabled: true,
 	}
@@ -28,7 +28,7 @@ func (gpio *GpioConfig) UnmarshalYAML(node *yaml.Node) error {
 	}
 
 	gpio.Enabled = bool(raw.Enabled)
-	gpio.Chip = raw.Chip
+	gpio.Chip = string(raw.Chip)
 	gpio.Inputs = make([]int, len(raw.Inputs))
 	for i, input := range raw.Inputs {
 		gpio.Inputs[i] = int(input)

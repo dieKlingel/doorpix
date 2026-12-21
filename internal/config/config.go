@@ -2,7 +2,6 @@ package config
 
 import (
 	"bytes"
-	"html/template"
 	"os"
 	"time"
 
@@ -13,7 +12,7 @@ type Config struct {
 	Http   HttpConfig           `yaml:"http"`
 	Sip    SipConfig            `yaml:"sip"`
 	Gpio   GpioConfig           `yaml:"gpio"`
-	Camera Camera               `yaml:"camera"`
+	Camera CameraConfig         `yaml:"camera"`
 	Events []EventHandlerConfig `yaml:"events"`
 }
 
@@ -27,18 +26,12 @@ func Parse(content []byte) (*Config, error) {
 			Enabled:      false,
 			DebounceTime: 200 * time.Millisecond,
 		},
-		Camera: Camera{
+		Camera: CameraConfig{
 			Device: "autovideosrc",
 		},
 	}
-	var expanded = bytes.Buffer{}
 
-	err := template.Must(template.New("config").Parse(string(content))).Execute(&expanded, EnvVars())
-	if err != nil {
-		return nil, err
-	}
-
-	err = yaml.Unmarshal(expanded.Bytes(), &c)
+	err := yaml.Unmarshal(content, &c)
 	if err != nil {
 		return nil, err
 	}

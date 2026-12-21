@@ -1,6 +1,8 @@
 package config
 
-import "gopkg.in/yaml.v3"
+import (
+	"gopkg.in/yaml.v3"
+)
 
 type SipConfig struct {
 	Enabled     bool
@@ -14,15 +16,15 @@ type SipConfig struct {
 
 func (sip *SipConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
-		Enabled     Bool     `yaml:"enabled"`
-		Username    string   `yaml:"username"`
-		Password    string   `yaml:"password"`
-		Server      string   `yaml:"server"`
-		Realm       string   `yaml:"realm"`
-		StunServers []string `yaml:"stun-servers"`
-		Whitelist   []string `yaml:"whitelist"`
+		Enabled     BoolTmpl     `yaml:"enabled"`
+		Username    StringTmpl   `yaml:"username"`
+		Password    StringTmpl   `yaml:"password"`
+		Server      StringTmpl   `yaml:"server"`
+		Realm       StringTmpl   `yaml:"realm"`
+		StunServers []StringTmpl `yaml:"stun-servers"`
+		Whitelist   []StringTmpl `yaml:"whitelist"`
 	}{
-		Enabled: true,
+		Enabled: false,
 	}
 
 	if err := node.Decode(&raw); err != nil {
@@ -30,11 +32,21 @@ func (sip *SipConfig) UnmarshalYAML(node *yaml.Node) error {
 	}
 
 	sip.Enabled = bool(raw.Enabled)
-	sip.Username = raw.Username
-	sip.Password = raw.Password
-	sip.Server = raw.Server
-	sip.Realm = raw.Realm
-	sip.StunServers = raw.StunServers
-	sip.Whitelist = raw.Whitelist
+	sip.Username = string(raw.Username)
+	sip.Password = string(raw.Password)
+	sip.Server = string(raw.Server)
+	sip.Realm = string(raw.Realm)
+
+	stunServers := make([]string, len(raw.StunServers))
+	for i := range raw.StunServers {
+		stunServers[i] = string(raw.StunServers[i])
+	}
+	sip.StunServers = stunServers
+
+	whitelist := make([]string, len(raw.Whitelist))
+	for i := range raw.Whitelist {
+		whitelist[i] = string(raw.Whitelist[i])
+	}
+	sip.Whitelist = whitelist
 	return nil
 }

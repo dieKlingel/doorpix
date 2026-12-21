@@ -1,10 +1,12 @@
 package actions
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"text/template"
 )
 
 type ShellOptions struct {
@@ -37,7 +39,18 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 		shell = "sh"
 	}
 
-	output, err := exec.Command(shell, "-c", shellOptions.Cmds).CombinedOutput()
+	tmpl, err := template.New("").Parse(shellOptions.Cmds)
+	if err != nil {
+		return nil
+	}
+
+	buff := bytes.Buffer{}
+	err = tmpl.Execute(&buff, options)
+	if err != nil {
+		return err
+	}
+
+	output, err := exec.Command(shell, "-c", buff.String()).CombinedOutput()
 	if !shellOptions.Silent {
 		fmt.Print(string(output))
 	}
