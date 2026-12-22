@@ -2,9 +2,12 @@ package http
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"maps"
 	"net/http"
+
+	"github.com/dieklingel/doorpix/internal/api/sip"
 )
 
 type CreateEventRequest struct {
@@ -31,7 +34,12 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 
 	err = s.eventbus.Emit(body.Channel, properties)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		status := http.StatusInternalServerError
+		if errors.Is(err, sip.ErrNotReady) {
+			status = http.StatusServiceUnavailable
+		}
+
+		http.Error(w, err.Error(), status)
 		return
 	}
 
