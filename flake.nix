@@ -1,7 +1,7 @@
 {
   inputs = {
     nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixos-26.05";
+      url = "github:NixOS/nixpkgs/nixos-26.11";
     };
     systems = {
       url = "github:nix-systems/default-linux";
@@ -48,7 +48,6 @@
           gst_all_1.gst-plugins-bad
           gst_all_1.gst-plugins-ugly
           gst_all_1.gst-libav
-          gst_all_1.gst-vaapi
         ];
 
         configurePhase = ''
@@ -97,7 +96,6 @@
           gst_all_1.gst-plugins-bad
           gst_all_1.gst-plugins-ugly
           gst_all_1.gst-libav
-          gst_all_1.gst-vaapi
         ];
       };
     });

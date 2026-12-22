@@ -14,6 +14,8 @@ type Call struct {
 }
 
 func NewCall(acc *Account) *Call {
+	slog.Debug("sip.call.new")
+
 	call := &Call{
 		account: acc,
 	}
@@ -26,6 +28,8 @@ func NewCall(acc *Account) *Call {
 }
 
 func NewCallFromId(acc *Account, id int) *Call {
+	slog.Debug("sip.call.new-from-id", "id", id)
+
 	call := &Call{
 		account: acc,
 	}
@@ -44,7 +48,8 @@ func (c *Call) OnCallState(param pjsua2.OnCallStateParam) {
 	stateText := info.GetStateText()
 	remote := Uri(info.GetRemoteUri())
 
-	slog.Info("call state changed", "callId", id, "state", state, "text", stateText, "remote", remote)
+	slog.Debug("sip.call.state-change", "id", id, "state", state, "text", stateText, "remote", remote)
+
 	c.account.eventbus.Emit(fmt.Sprintf("system/doorpix/calls/%d/state", id), CallStateChangedEvent{
 		Id:        strconv.Itoa(id),
 		State:     int(state),
@@ -59,6 +64,12 @@ func (c *Call) OnCallState(param pjsua2.OnCallStateParam) {
 }
 
 func (c *Call) OnCallMediaState(arg2 pjsua2.OnCallMediaStateParam) {
+	info := c.delegate.GetInfo()
+	id := info.GetId()
+	remote := Uri(info.GetRemoteUri())
+
+	slog.Debug("sip.call.media-state-changed", "id", id, "remote", remote)
+
 	// TODO(koifresh): wiring correct media connection, this just connects the default audio in/out to every call
 	callAudioMedia := c.delegate.GetAudioMedia(-1)
 	if callAudioMedia == nil {

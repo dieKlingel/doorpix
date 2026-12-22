@@ -6,5 +6,7 @@
 #define PJSIP_MAX_PKT_LEN 12288
 
 #define PJMEDIA_HAS_VIDEO 1
+#define PJ_HAS_SSL_SOCK 1
+#define PJ_SSL_SOCK_IMP PJ_SSL_SOCK_IMP_OPENSSL
 
 #endif /* __PJ_CONFIG_SITE_H__ */

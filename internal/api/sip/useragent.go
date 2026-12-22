@@ -3,6 +3,7 @@ package sip
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
 	"github.com/dieklingel/doorpix/internal/eventbus"
@@ -44,6 +45,19 @@ func (ua *UserAgent) Listen() error {
 	}
 
 	var err error
+	osThread.invoke(func() {
+		tcp := pjsua2.NewTransportConfig()
+		if res := pjsua2.EndpointInstance().TransportCreate(pjsua2.PJSIP_TRANSPORT_TCP, tcp); res != 0 {
+			err = fmt.Errorf("could not create transport of type tcp")
+			return
+		}
+
+		osThread.endpoint.LibStart()
+	})
+	if err != nil {
+		return err
+	}
+
 	osThread.invoke(func() {
 		err = cameradriver.Register("Internal", ua.props.Webcam)
 	})
@@ -114,10 +128,11 @@ func (ua *UserAgent) Invite(uri string) (*CallInfo, error) {
 
 	osThread.invoke(func() {
 		op := pjsua2.NewCallOpParam()
-		call.delegate.MakeCall(uri, op)
 
 		id := call.delegate.GetId()
 		ua.account.calls[id] = call
+
+		call.delegate.MakeCall(uri, op)
 	})
 
 	info := call.Info()

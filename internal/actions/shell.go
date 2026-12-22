@@ -3,8 +3,8 @@ package actions
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os/exec"
 	"text/template"
 )
@@ -12,7 +12,6 @@ import (
 type ShellOptions struct {
 	Cmds   string `json:"cmds"`
 	Silent bool   `json:"silent"`
-	Async  bool   `json:"async"`
 }
 
 type Shell struct {
@@ -20,16 +19,13 @@ type Shell struct {
 }
 
 func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
-	jsonOpts, err := json.Marshal(options)
-	if err != nil {
-		return err
-	}
+	slog.DebugContext(ctx, "actions.shell.run", "options", options)
 
 	shellOptions := &ShellOptions{
-		Async:  false,
 		Silent: true,
 	}
-	err = json.Unmarshal(jsonOpts, shellOptions)
+
+	err := unmarshal(options, shellOptions)
 	if err != nil {
 		return err
 	}

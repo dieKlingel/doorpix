@@ -57,6 +57,7 @@ func main() {
 
 	registry := actions.NewRegistry()
 	registry.Handler("shell", &actions.Shell{})
+	registry.Handler("invite", &actions.Invite{UserAgent: useragent})
 
 	runner := &actions.Runner{
 		EventBus: bus,

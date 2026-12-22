@@ -8,7 +8,7 @@ import (
 
 type Bus struct {
 	subscribtions map[string][]*Subscribtion
-	mutex         sync.Mutex
+	mutex         sync.RWMutex
 }
 
 func NewBus() *Bus {
@@ -18,13 +18,30 @@ func NewBus() *Bus {
 }
 
 func (b *Bus) Emit(channel string, payload any) error {
-	b.mutex.Lock()
-	defer b.mutex.Unlock()
+	subscribtions, err := b.findSubscribtions(channel)
+	if err != nil {
+		return err
+	}
 
+	for _, subscribtion := range subscribtions {
+		err := subscribtion.handler(channel, payload)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (b *Bus) findSubscribtions(channel string) ([]*Subscribtion, error) {
+	b.mutex.RLock()
+	defer b.mutex.RUnlock()
+
+	subscribtions := []*Subscribtion{}
 	for key, value := range b.subscribtions {
 		matches, err := path.Match(key, channel)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		if !matches {
@@ -32,14 +49,11 @@ func (b *Bus) Emit(channel string, payload any) error {
 		}
 
 		for _, subscribtion := range value {
-			err := subscribtion.handler(channel, payload)
-			if err != nil {
-				return err
-			}
+			subscribtions = append(subscribtions, subscribtion)
 		}
 	}
 
-	return nil
+	return subscribtions, nil
 }
 
 func (b *Bus) Subscribe(channel string, handler func(string, any) error) *Subscribtion {

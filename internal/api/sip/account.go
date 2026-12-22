@@ -48,12 +48,6 @@ func NewAccount(props AccountProps) (*Account, error) {
 		delegate := pjsua2.NewDirectorAccount(acc)
 		acc.delegate = delegate
 
-		transport := pjsua2.NewTransportConfig()
-		if res := pjsua2.EndpointInstance().TransportCreate(pjsua2.PJSIP_TRANSPORT_UDP, transport); res != 0 {
-			err = fmt.Errorf("could not create transport of type tls")
-			return
-		}
-
 		cfg := pjsua2.NewAccountConfig()
 		cfg.GetSipConfig().GetProxies().Add(fmt.Sprintf("sip:%s;hide;transport=udp", domain))
 		cfg.SetIdUri(fmt.Sprintf("sip:%s@%s", username, realm))

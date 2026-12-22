@@ -53,4 +53,24 @@ func TestBusEmit(t *testing.T) {
 
 		assert.Equal(t, 1, counter)
 	})
+
+	t.Run("emit new event from within event handler", func(t *testing.T) {
+		bus := eventbus.NewBus()
+
+		counter := 0
+		bus.Subscribe("test-1", func(s string, a any) error {
+			counter++
+			bus.Emit("test-2", nil)
+			return nil
+		})
+		bus.Subscribe("test-2", func(s string, a any) error {
+			counter++
+			return nil
+		})
+
+		err := bus.Emit("test-1", nil)
+		assert.NoError(t, err)
+
+		assert.Equal(t, 2, counter)
+	})
 }

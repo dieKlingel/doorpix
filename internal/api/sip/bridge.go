@@ -18,6 +18,8 @@ type bridge struct {
 var osThread *bridge
 
 func init() {
+	slog.Debug("sip.bridge.init")
+
 	osThread = &bridge{
 		channel: make(chan cmd),
 		done:    make(chan struct{}),
@@ -50,13 +52,14 @@ func (ua *bridge) invoke(f func()) {
 }
 
 func (ua *bridge) run() {
+	slog.Debug("sip.bridge.run")
+
 	runtime.LockOSThread()
 
 	config := pjsua2.NewEpConfig()
 	ua.endpoint = pjsua2.NewEndpoint()
 	ua.endpoint.LibCreate()
 	ua.endpoint.LibInit(config)
-	ua.endpoint.LibStart()
 
 	for {
 		select {

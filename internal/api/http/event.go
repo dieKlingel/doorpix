@@ -2,6 +2,7 @@ package http
 
 import (
 	"encoding/json"
+	"log/slog"
 	"maps"
 	"net/http"
 )
@@ -19,7 +20,13 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.DebugContext(r.Context(), "http.event.create", "channel", body.Channel, "properties", body.Properties)
+
 	properties := maps.Clone(body.Properties)
+	if properties == nil {
+		properties = map[string]any{}
+	}
+
 	properties["__source"] = "http"
 
 	err = s.eventbus.Emit(body.Channel, properties)
