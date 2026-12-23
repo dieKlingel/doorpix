@@ -3,7 +3,6 @@ package sip
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
 	"github.com/dieklingel/doorpix/internal/eventbus"
@@ -44,20 +43,17 @@ func (ua *UserAgent) Listen() error {
 		return NativeThreadError
 	}
 
-	var err error
 	osThread.invoke(func() {
-		tcp := pjsua2.NewTransportConfig()
-		if res := pjsua2.EndpointInstance().TransportCreate(pjsua2.PJSIP_TRANSPORT_TCP, tcp); res != 0 {
-			err = fmt.Errorf("could not create transport of type tcp")
-			return
-		}
+		transport := pjsua2.NewTransportConfig()
+		_ = osThread.endpoint.TransportCreate(pjsua2.PJSIP_TRANSPORT_TCP, transport)
+		_ = osThread.endpoint.TransportCreate(pjsua2.PJSIP_TRANSPORT_TCP6, transport)
+		_ = osThread.endpoint.TransportCreate(pjsua2.PJSIP_TRANSPORT_UDP, transport)
+		_ = osThread.endpoint.TransportCreate(pjsua2.PJSIP_TRANSPORT_UDP6, transport)
 
 		osThread.endpoint.LibStart()
 	})
-	if err != nil {
-		return err
-	}
 
+	var err error
 	osThread.invoke(func() {
 		err = cameradriver.Register("Internal", ua.props.Webcam)
 	})

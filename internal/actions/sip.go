@@ -31,3 +31,29 @@ func (c *Invite) Run(ctx context.Context, options HandlerOptions) error {
 
 	return nil
 }
+
+type MessageOptions struct {
+	To      string `json:"to"`
+	Content string `json:"content"`
+}
+
+type Message struct {
+	UserAgent *sip.UserAgent
+}
+
+func (m *Message) Run(ctx context.Context, options HandlerOptions) error {
+	messageOptions := &MessageOptions{}
+	err := unmarshal(options, messageOptions)
+	if err != nil {
+		return err
+	}
+
+	slog.DebugContext(ctx, "actions.sip-message.run", "to", messageOptions.To)
+
+	err = m.UserAgent.SendMessage(messageOptions.To, messageOptions.Content)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
