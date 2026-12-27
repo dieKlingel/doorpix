@@ -1,0 +1,56 @@
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+
+[transport-tcp]
+type=transport
+protocol=tcp
+bind=0.0.0.0:5060
+
+[transport-ws]
+type=transport
+protocol=ws
+bind=0.0.0.0:8088
+
+; Shared settings for registered phones
+[phone-endpoint](!)
+type=endpoint
+context=internal
+disallow=all
+allow=ulaw,alaw,g722,h264,vp8
+direct_media=yes
+from_domain=localhost
+; auth=AUTHNAME
+; aors=USERNAME
+
+[phone-auth](!)
+type=auth
+auth_type=userpass
+
+[phone-aor](!)
+type=aor
+max_contacts=1
+remove_existing=yes
+
+; alice
+[alice](phone-endpoint)
+auth=auth-alice
+aors=alice
+
+[auth-alice](phone-auth)
+username=alice
+password=alice
+
+[alice](phone-aor)
+
+; bob
+[bob](phone-endpoint)
+auth=auth-bob
+aors=bob
+
+[auth-bob](phone-auth)
+username=bob
+password=bob
+
+[bob](phone-aor)

@@ -1,0 +1,11 @@
+
+services:
+  asterisk:
+    image: ghcr.io/andrius/asterisk:24
+    network_mode: host
+    volumes:
+      - ./config/pjsip.conf.template:/etc/asterisk/pjsip.conf.template:ro
+      - ./config/extensions.conf.template:/etc/asterisk/extensions.conf.template:ro
+      - ./entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/entrypoint.sh"]
+    command: ["/usr/sbin/asterisk", "-vvvdddf", "-W", "-U", "asterisk", "-p"]

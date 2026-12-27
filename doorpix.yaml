@@ -3,6 +3,9 @@ sip:
   username: '{{ .DOORPIX_SIP_USERNAME }}'
   password: '{{ .DOORPIX_SIP_PASSWORD }}'
   realm: '{{ .DOORPIX_SIP_REALM }}'
+  domain: '{{ .DOORPIX_SIP_DOMAIN }}'
+  whitelist:
+    - sip:alice@localhost
 
 http:
   enabled: true
