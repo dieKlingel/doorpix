@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"crypto/subtle"
 	"fmt"
 	"net/http"
 
@@ -19,6 +20,8 @@ type ServerProps struct {
 	Camera    *camera.Device
 	UserAgent *sip.UserAgent
 	EventBus  *eventbus.Bus
+	Username  string
+	Password  string
 }
 
 type Server struct {
@@ -57,6 +60,10 @@ func NewServer(props ServerProps) *Server {
 	router.HandleFunc("/sip/calls/{id}", server.hangupSipCall).Methods(http.MethodDelete)
 	router.HandleFunc("/sip/account", server.getSipAccount).Methods(http.MethodGet)
 
+	if props.Username != "" && props.Password != "" {
+		router.Use(BasicAuthMiddleware(props.Username, props.Password))
+	}
+
 	return &server
 }
 
@@ -79,31 +86,25 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	return s.srv.Shutdown(ctx)
 }
 
-/**
- * Subrouter adds a subrouter to the server's main router at the specified path,
- * using the provided handler. It strips the prefix from incoming requests before
- * passing them to the handler.
- */
-func (s *Server) Subrouter(path string, handler http.Handler) {
-	subrouter := s.router.PathPrefix(path).Subrouter()
-	subrouter.NewRoute().Handler(StripPrefix(path, handler))
-}
+func BasicAuthMiddleware(correctUsername string, correctPassword string) mux.MiddlewareFunc {
+	return func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			username, password, ok := r.BasicAuth()
 
-/**
- * StripPrefix is a helper function that strips the specified prefix from the request URL
- * before passing the request to the provided handler. It ensures that the URL path
- * and raw path are set to "/" if they become empty after stripping the prefix.
- */
-func StripPrefix(prefix string, h http.Handler) http.Handler {
-	return http.StripPrefix(prefix, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "" {
-			r.URL.Path = "/"
-		}
+			isUsernameCorrect := false
+			isPasswordCorrect := false
+			if ok {
+				isUsernameCorrect = subtle.ConstantTimeCompare([]byte(username), []byte(correctUsername)) == 1
+				isPasswordCorrect = subtle.ConstantTimeCompare([]byte(password), []byte(correctPassword)) == 1
+			}
 
-		if r.URL.RawPath == "" {
-			r.URL.RawPath = "/"
-		}
+			if !isUsernameCorrect || !isPasswordCorrect {
+				w.Header().Set(HeaderWwwAuthenticate, WwwAuthenticateBasicAuth)
+				http.Error(w, "", http.StatusUnauthorized)
+				return
+			}
 
-		h.ServeHTTP(w, r)
-	}))
+			h.ServeHTTP(w, r)
+		})
+	}
 }

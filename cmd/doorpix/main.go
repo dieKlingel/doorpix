@@ -54,6 +54,8 @@ func main() {
 		EventBus:  bus,
 		Camera:    must(camera.NewDevice("http-camera", gstdriver)),
 		UserAgent: useragent,
+		Username:  string(cfg.Http.Auth.Username),
+		Password:  string(cfg.Http.Auth.Password),
 	})
 
 	registry := actions.NewRegistry()

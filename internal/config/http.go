@@ -1,16 +1,25 @@
 package config
 
-import "gopkg.in/yaml.v3"
+import (
+	"gopkg.in/yaml.v3"
+)
 
 type HttpConfig struct {
 	Enabled bool
 	Port    int
+	Auth    HttpAuthConfig
+}
+
+type HttpAuthConfig struct {
+	Username StringTmpl `yaml:"username"`
+	Password StringTmpl `yaml:"password"`
 }
 
 func (http *HttpConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
-		Enabled *BoolTmpl `yaml:"enabled"`
-		Port    *IntTmpl  `yaml:"port"`
+		Enabled *BoolTmpl       `yaml:"enabled"`
+		Port    *IntTmpl        `yaml:"port"`
+		Auth    *HttpAuthConfig `yaml:"auth"`
 	}{}
 
 	if err := node.Decode(&raw); err != nil {
@@ -22,6 +31,9 @@ func (http *HttpConfig) UnmarshalYAML(node *yaml.Node) error {
 	}
 	if raw.Port != nil {
 		http.Port = int(*raw.Port)
+	}
+	if raw.Auth != nil {
+		http.Auth = *raw.Auth
 	}
 	return nil
 }
