@@ -10,7 +10,7 @@ import (
 )
 
 type ShellOptions struct {
-	Cmds   string `json:"cmds"`
+	Cmd    string `json:"cmd"`
 	Silent bool   `json:"silent"`
 }
 
@@ -35,7 +35,7 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 		shell = "sh"
 	}
 
-	tmpl, err := template.New("").Parse(shellOptions.Cmds)
+	tmpl, err := template.New("").Parse(shellOptions.Cmd)
 	if err != nil {
 		return nil
 	}

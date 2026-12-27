@@ -27,7 +27,7 @@ func TestRunnerHandle(t *testing.T) {
 			{
 				Type: "shell",
 				Options: map[string]any{
-					"cmds": "touch " + filepath,
+					"cmd": "touch " + filepath,
 				},
 			},
 		})

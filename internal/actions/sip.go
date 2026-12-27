@@ -8,7 +8,7 @@ import (
 )
 
 type InviteOptions struct {
-	To string `json:"to"`
+	Uri string `json:"uri"`
 }
 
 type Invite struct {
@@ -22,9 +22,9 @@ func (c *Invite) Run(ctx context.Context, options HandlerOptions) error {
 		return err
 	}
 
-	slog.DebugContext(ctx, "actions.sip-invite.run", "to", inviteOptions.To)
+	slog.DebugContext(ctx, "actions.sip-invite.run", "to", inviteOptions.Uri)
 
-	_, err = c.UserAgent.Invite(inviteOptions.To)
+	_, err = c.UserAgent.Invite(inviteOptions.Uri)
 	if err != nil {
 		return err
 	}
