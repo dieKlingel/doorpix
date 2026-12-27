@@ -7,3 +7,12 @@ sip:
 http:
   enabled: true
   port: '{{ or .DOORPIX_HTTP_PORT "8080" }}'
+
+events:
+  - event: webhook/sample
+    steps:
+      - type: shell
+        with:
+          silent: false
+          cmds: |
+            echo "This event is triggered via webhook: {{ .__event.greeting }} (source: {{ .__event.__source }})"

@@ -50,9 +50,10 @@ func main() {
 	})
 
 	httpserver := http.NewServer(http.ServerProps{
-		Port:     cfg.Http.Port,
-		EventBus: bus,
-		Camera:   must(camera.NewDevice("http-camera", gstdriver)),
+		Port:      cfg.Http.Port,
+		EventBus:  bus,
+		Camera:    must(camera.NewDevice("http-camera", gstdriver)),
+		UserAgent: useragent,
 	})
 
 	registry := actions.NewRegistry()

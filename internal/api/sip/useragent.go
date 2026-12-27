@@ -3,6 +3,7 @@ package sip
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
 	"github.com/dieklingel/doorpix/internal/eventbus"
@@ -125,10 +126,10 @@ func (ua *UserAgent) Invite(uri string) (*CallInfo, error) {
 	osThread.invoke(func() {
 		op := pjsua2.NewCallOpParam()
 
+		call.delegate.MakeCall(uri, op)
+		// has to be after MakeCall, before MakeCall the id is unknown and is -1
 		id := call.delegate.GetId()
 		ua.account.calls[id] = call
-
-		call.delegate.MakeCall(uri, op)
 	})
 
 	info := call.Info()
@@ -137,6 +138,7 @@ func (ua *UserAgent) Invite(uri string) (*CallInfo, error) {
 
 func (ua *UserAgent) CallById(id int) *CallInfo {
 	call, exists := ua.account.calls[id]
+	slog.Info("call-by-id", "id", id, "exists", exists)
 	if !exists {
 		return nil
 	}

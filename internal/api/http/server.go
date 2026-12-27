@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/dieklingel/doorpix/internal/media/camera"
 
-	"github.com/dieklingel/doorpix/internal/api/http/sip"
 	"github.com/gorilla/mux"
 )
 
@@ -17,16 +17,17 @@ const DefaultPort = 8080
 type ServerProps struct {
 	Port      int
 	Camera    *camera.Device
-	UserAgent sip.UserAgent
+	UserAgent *sip.UserAgent
 	EventBus  *eventbus.Bus
 }
 
 type Server struct {
-	router   *mux.Router
-	port     int
-	srv      *http.Server
-	camera   *camera.Device
-	eventbus *eventbus.Bus
+	router    *mux.Router
+	port      int
+	srv       *http.Server
+	camera    *camera.Device
+	eventbus  *eventbus.Bus
+	useragent *sip.UserAgent
 }
 
 func NewServer(props ServerProps) *Server {
@@ -38,10 +39,11 @@ func NewServer(props ServerProps) *Server {
 	}
 
 	server := Server{
-		router:   router,
-		port:     port,
-		camera:   props.Camera,
-		eventbus: props.EventBus,
+		router:    router,
+		port:      port,
+		camera:    props.Camera,
+		eventbus:  props.EventBus,
+		useragent: props.UserAgent,
 	}
 
 	router.HandleFunc("/livez", server.getLiveness).Methods(http.MethodGet)
@@ -49,10 +51,11 @@ func NewServer(props ServerProps) *Server {
 	router.HandleFunc("/camera/stream", server.getCameraStream).Methods(http.MethodGet)
 	router.HandleFunc("/camera/snapshot", server.getCameraSnapshot).Methods(http.MethodGet)
 	router.HandleFunc("/events", server.createEvent).Methods(http.MethodPost)
-
-	if props.UserAgent != nil {
-		server.Subrouter("/sip", sip.Handler(props.UserAgent))
-	}
+	router.HandleFunc("/sip/calls", server.getAllSipCalls).Methods(http.MethodGet)
+	router.HandleFunc("/sip/calls", server.createSipCall).Methods(http.MethodPost)
+	router.HandleFunc("/sip/calls/{id}", server.getSipCallById).Methods(http.MethodGet)
+	router.HandleFunc("/sip/calls/{id}", server.hangupSipCall).Methods(http.MethodDelete)
+	router.HandleFunc("/sip/account", server.getSipAccount).Methods(http.MethodGet)
 
 	return &server
 }

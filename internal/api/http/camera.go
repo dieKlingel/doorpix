@@ -5,15 +5,15 @@ import (
 	"net/http"
 )
 
-func (h *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("handle camera stream")
+func (s *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
+	slog.DebugContext(r.Context(), "http.camera.get-stream")
 
-	if h.camera == nil {
+	if s.camera == nil {
 		http.Error(w, "camera not configured", http.StatusPreconditionFailed)
 		return
 	}
 
-	stream, err := h.camera.Start()
+	stream, err := s.camera.Start()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -45,15 +45,15 @@ func (h *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Server) getCameraSnapshot(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("handle camera snapshot")
+func (s *Server) getCameraSnapshot(w http.ResponseWriter, r *http.Request) {
+	slog.DebugContext(r.Context(), "http.camera.get-snapshot")
 
-	if h.camera == nil {
+	if s.camera == nil {
 		http.Error(w, "camera not configured", http.StatusPreconditionRequired)
 		return
 	}
 
-	session, err := h.camera.Start()
+	session, err := s.camera.Start()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
