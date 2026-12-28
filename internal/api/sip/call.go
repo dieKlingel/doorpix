@@ -70,31 +70,26 @@ func (c *Call) OnCallMediaState(arg2 pjsua2.OnCallMediaStateParam) {
 
 	slog.Debug("sip.call.media-state-changed", "id", id, "remote", remote)
 
-	// TODO(koifresh): wiring correct media connection, this just connects the default audio in/out to every call
-	callAudioMedia := c.delegate.GetAudioMedia(-1)
-	if callAudioMedia == nil {
-		slog.Warn("the call has no audo media", "callId", c.delegate.GetId())
-		return
-	}
-
-	captureDevMedia := osThread.endpoint.AudDevManager().GetCaptureDevMedia()
-	if captureDevMedia != nil {
-		captureDevMedia.StartTransmit(callAudioMedia)
-	}
-
-	playbackDevMedia := osThread.endpoint.AudDevManager().GetPlaybackDevMedia()
-	if playbackDevMedia != nil {
-		callAudioMedia.StartTransmit(playbackDevMedia)
-	}
-
+	// from: https://github.com/pjsip/pjproject/blob/f8f0a26c79520a662edc93df4c61c8dcf0973d22/pjsip-apps/src/pygui/call.py#L54
 	mediaInfos := c.delegate.GetInfo().GetMedia()
 	for i := 0; i < int(mediaInfos.Size()); i++ {
 		mediaInfo := mediaInfos.Get(i)
 		dir := MediaDir(mediaInfo.GetDir())
 		status := CallMediaStatus(mediaInfo.GetStatus())
-		xType := MediaType(mediaInfo.GetXtype())
+		mediaType := MediaType(mediaInfo.GetXtype())
 
-		slog.Debug("call: media info found", "index", mediaInfo.GetIndex(), "status", status.String(), "direction", dir.String(), "type", xType.String())
+		slog.Debug("call: media info found", "index", mediaInfo.GetIndex(), "status", status.String(), "direction", dir.String(), "type", mediaType.String())
+
+		switch mediaType {
+		case MediaType(pjsua2.PJMEDIA_TYPE_AUDIO):
+			if status == CallMediaStatus(pjsua2.PJSUA_CALL_MEDIA_ACTIVE) || status == CallMediaStatus(pjsua2.PJSUA_CALL_MEDIA_REMOTE_HOLD) {
+				audioMedia := c.delegate.GetAudioMedia(i)
+				osThread.endpoint.AudDevManager().GetCaptureDevMedia().StartTransmit(audioMedia)
+				audioMedia.StartTransmit(osThread.endpoint.AudDevManager().GetPlaybackDevMedia())
+			}
+		case MediaType(pjsua2.PJMEDIA_TYPE_VIDEO):
+			// TODO: unsure if we nedd todo anything for audio, as autoTransmitOutgoing is used
+		}
 	}
 }
 
