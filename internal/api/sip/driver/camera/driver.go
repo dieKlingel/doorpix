@@ -5,6 +5,7 @@ package camera
 import "C"
 import (
 	"log/slog"
+	"sync"
 	"unsafe"
 
 	"github.com/dieklingel/doorpix/internal/media/camera"
@@ -24,6 +25,7 @@ type Webcam interface {
 type CameraDriver struct {
 	webcam   Webcam
 	sessions map[uintptr]camera.Stream
+	mutex    sync.Mutex
 }
 
 var driver *CameraDriver = nil
@@ -57,6 +59,9 @@ func Register(name string, webcam Webcam) error {
 
 //export go_stream_start
 func go_stream_start(ptr unsafe.Pointer) C.int {
+	driver.mutex.Lock()
+	defer driver.mutex.Unlock()
+
 	slog.Debug("start a new stream", "ptr", ptr, "driver", DRIVER_NAME)
 
 	session, err := driver.webcam.Start()
@@ -72,6 +77,9 @@ func go_stream_start(ptr unsafe.Pointer) C.int {
 
 //export go_stream_stop
 func go_stream_stop(ptr unsafe.Pointer) C.int {
+	driver.mutex.Lock()
+	defer driver.mutex.Unlock()
+
 	slog.Debug("stop a camera stream", "ptr", ptr, "driver", DRIVER_NAME)
 
 	session, exists := driver.sessions[uintptr(ptr)]
@@ -91,6 +99,9 @@ func go_stream_stop(ptr unsafe.Pointer) C.int {
 
 //export go_stream_get_frame
 func go_stream_get_frame(streamPtr *C.pjmedia_vid_dev_stream, framePtr *C.pjmedia_frame) C.int {
+	driver.mutex.Lock()
+	defer driver.mutex.Unlock()
+
 	ptr := unsafe.Pointer(streamPtr)
 	session, exists := driver.sessions[uintptr(ptr)]
 	if !exists {
