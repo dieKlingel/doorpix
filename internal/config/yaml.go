@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -105,6 +106,29 @@ func (i *IntTmpl) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type StringTmpl string
+
+func (s *StringTmpl) UnmarshalJSON(data []byte) error {
+	var raw string
+
+	err := json.Unmarshal(data, &raw)
+	if err != nil {
+		return err
+	}
+
+	tmpl, err := template.New("").Parse(raw)
+	if err != nil {
+		return err
+	}
+
+	buff := bytes.Buffer{}
+	err = tmpl.Execute(&buff, EnvVars())
+	if err != nil {
+		return err
+	}
+
+	*s = StringTmpl(buff.String())
+	return nil
+}
 
 func (s *StringTmpl) UnmarshalYAML(node *yaml.Node) error {
 	var raw string

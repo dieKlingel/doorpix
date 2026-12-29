@@ -20,5 +20,5 @@ events:
       - type: shell
         with:
           silent: false
-          cmds: |
+          cmd: |
             echo "This event is triggered via webhook: {{ .__event.greeting }} (source: {{ .__event.__source }})"

@@ -5,13 +5,17 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"os/exec"
 	"text/template"
+
+	"github.com/dieklingel/doorpix/internal/config"
 )
 
 type ShellOptions struct {
-	Cmd    string `json:"cmd"`
-	Silent bool   `json:"silent"`
+	Cmd    string                       `json:"cmd"`
+	Silent bool                         `json:"silent"`
+	Env    map[string]config.StringTmpl `json:"env"`
 }
 
 type Shell struct {
@@ -46,7 +50,13 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 		return err
 	}
 
-	output, err := exec.Command(shell, "-c", buff.String()).CombinedOutput()
+	cmd := exec.Command(shell, "-c", buff.String())
+	cmd.Env = os.Environ()
+	for key, value := range shellOptions.Env {
+		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", key, value))
+	}
+
+	output, err := cmd.CombinedOutput()
 	if !shellOptions.Silent {
 		fmt.Print(string(output))
 	}
