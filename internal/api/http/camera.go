@@ -6,7 +6,7 @@ import (
 )
 
 func (s *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
-	slog.DebugContext(r.Context(), "http.camera.get-stream")
+	slog.DebugContext(r.Context(), "http: get camera stream")
 
 	if s.camera == nil {
 		http.Error(w, "camera not configured", http.StatusPreconditionFailed)
@@ -22,7 +22,7 @@ func (s *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		err = stream.Stop()
 		if err != nil {
-			slog.Error("error stopping camera", "error", err)
+			slog.Error("http: error stopping camera", "error", err)
 		}
 	}()
 
@@ -33,7 +33,7 @@ func (s *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
 			return
 		case frame, ok := <-stream.Frame():
 			if !ok {
-				slog.Warn("no frame was received from the camera, canceling the stream")
+				slog.Warn("http: no frame was received from the camera, canceling the stream")
 				break
 			}
 
@@ -46,7 +46,7 @@ func (s *Server) getCameraStream(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getCameraSnapshot(w http.ResponseWriter, r *http.Request) {
-	slog.DebugContext(r.Context(), "http.camera.get-snapshot")
+	slog.DebugContext(r.Context(), "http: get camera snapshot")
 
 	if s.camera == nil {
 		http.Error(w, "camera not configured", http.StatusPreconditionRequired)
@@ -61,7 +61,7 @@ func (s *Server) getCameraSnapshot(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		err = session.Stop()
 		if err != nil {
-			slog.Error("error stopping webcam", "error", err)
+			slog.Error("http: error stopping webcam", "error", err)
 		}
 	}()
 

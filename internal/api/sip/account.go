@@ -62,11 +62,11 @@ func NewAccount(props AccountProps) (*Account, error) {
 		cdevs := osThread.endpoint.VidDevManager().EnumDev2()
 		for i := range cdevs.Size() {
 			dev := cdevs.Get(int(i))
-			slog.Info("account: camera capture device found", "name", dev.GetName(), "id", dev.GetId(), "driver", dev.GetDriver())
+			slog.Info("sip: camera capture device found", "name", dev.GetName(), "id", dev.GetId(), "driver", dev.GetDriver())
 
 			if dev.GetDriver() == cameradriver.DRIVER_NAME {
 				cfg.GetVideoConfig().SetDefaultCaptureDevice(dev.GetId())
-				slog.Info("account: set default camera capture device", "name", dev.GetName(), "id", dev.GetId(), "driver", dev.GetDriver())
+				slog.Info("sip: set default camera capture device", "name", dev.GetName(), "id", dev.GetId(), "driver", dev.GetDriver())
 			}
 		}
 
@@ -92,7 +92,7 @@ func (acc *Account) OnIncomingCall(param pjsua2.OnIncomingCallParam) {
 	to := Uri(call.delegate.GetInfo().GetLocalUri())
 	isWhitelisted := slices.Contains(acc.whitelist, from)
 
-	slog.Info("account: received incomming call", "callId", id, "from", from, "to", to, "whitelisted", isWhitelisted, "whitelist", acc.whitelist)
+	slog.Info("sip: received incomming call", "callId", id, "from", from, "to", to, "whitelisted", isWhitelisted, "whitelist", acc.whitelist)
 	acc.eventbus.Emit(fmt.Sprintf("system/doorpix/calls:incomming/%s", from), IncommingCallEvent{
 		Id:   strconv.Itoa(id),
 		To:   to,
@@ -122,7 +122,7 @@ func (acc *Account) OnIncomingCall(param pjsua2.OnIncomingCallParam) {
 }
 
 func (acc *Account) OnRegStarted(arg2 pjsua2.OnRegStartedParam) {
-	slog.Info("account: registration started", "renew", arg2.GetRenew())
+	slog.Info("sip: registration started", "renew", arg2.GetRenew())
 }
 
 func (acc *Account) OnRegState(param pjsua2.OnRegStateParam) {
@@ -130,7 +130,7 @@ func (acc *Account) OnRegState(param pjsua2.OnRegStateParam) {
 	reason := param.GetReason()
 	code := param.GetCode()
 
-	slog.Info("account: registration state changed", "status", status, "reason", reason, "code", code)
+	slog.Info("sip: registration state changed", "status", status, "reason", reason, "code", code)
 	acc.eventbus.Emit("system/doorpix/sip/account/state", RegistrationStateChangedEvent{
 		Status: status,
 		Reason: reason,
@@ -138,31 +138,9 @@ func (acc *Account) OnRegState(param pjsua2.OnRegStateParam) {
 	})
 }
 
-func (acc *Account) OnIncomingSubscribe(arg2 pjsua2.OnIncomingSubscribeParam) {
-
-}
-
-func (acc *Account) OnInstantMessage(param pjsua2.OnInstantMessageParam) {
-	from := param.GetFromUri()
-	to := param.GetToUri()
-	contentType := param.GetContentType()
-	body := param.GetMsgBody()
-
-	slog.Info("account: received instant message", "from", from, "to", to, "contentType", contentType, "body", body)
-}
-
-func (acc *Account) OnInstantMessageStatus(arg2 pjsua2.OnInstantMessageStatusParam) {
-
-}
-
-func (acc *Account) OnSendRequest(arg2 pjsua2.OnSendRequestParam) {
-
-}
-
-func (acc *Account) OnTypingIndication(arg2 pjsua2.OnTypingIndicationParam) {
-
-}
-
-func (acc *Account) OnMwiInfo(arg2 pjsua2.OnMwiInfoParam) {
-
-}
+func (acc *Account) OnIncomingSubscribe(arg2 pjsua2.OnIncomingSubscribeParam)       {}
+func (acc *Account) OnInstantMessage(param pjsua2.OnInstantMessageParam)            {}
+func (acc *Account) OnInstantMessageStatus(arg2 pjsua2.OnInstantMessageStatusParam) {}
+func (acc *Account) OnSendRequest(arg2 pjsua2.OnSendRequestParam)                   {}
+func (acc *Account) OnTypingIndication(arg2 pjsua2.OnTypingIndicationParam)         {}
+func (acc *Account) OnMwiInfo(arg2 pjsua2.OnMwiInfoParam)                           {}

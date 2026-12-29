@@ -24,6 +24,8 @@ func NewDevice(name string, driver Driver) (*Device, error) {
 		sessions: make(map[string]*session),
 	}
 
+	slog.Debug("camera: create new device", "name", name, "driver", driver.Name())
+
 	appsink, err := driver.GetAppSinkByName(name)
 	if err != nil {
 		return nil, err
@@ -40,11 +42,12 @@ func (w *Device) Start() (Stream, error) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
-	slog.Debug("start webcam")
-
 	sessionName := getName("session")
+	slog.Debug("camera: start new stream", "name", sessionName)
+
 	if _, exists := w.sessions[sessionName]; exists {
-		return nil, fmt.Errorf("duplicate key error")
+		err := fmt.Errorf("duplicate key error")
+		return nil, err
 	}
 
 	err := w.driver.Start(w.name)
@@ -59,7 +62,6 @@ func (w *Device) Start() (Stream, error) {
 	}
 	w.sessions[sessionName] = session
 
-	slog.Debug("start new session", "name", session.name, "webcam", w.name)
 	return session, nil
 }
 
@@ -67,15 +69,20 @@ func (w *Device) stop(session *session) error {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
-	slog.Debug("stop session", "session", session.name, "webcam", w.name)
+	slog.Debug("camera: stopping camera stream", "name", session.name, "device", w.name)
 	delete(w.sessions, session.name)
 
 	if len(w.sessions) > 0 {
-		slog.Debug("keep webcame active, as there are still active sessions")
+		slog.Debug("camera: the camera is kept active, because there are remaining streams", "name", session.name, "device", w.name, "remaining-streams", len(w.sessions))
 		return nil
 	}
 
-	return w.driver.Stop(w.name)
+	err := w.driver.Stop(w.name)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (w *Device) onNewSample(sink *app.Sink) gst.FlowReturn {

@@ -22,6 +22,7 @@ typedef struct stream
 
 	pj_pool_t *pool;
 	pj_pool_factory *pool_factory;
+	int id;
 } stream_t;
 
 extern pjmedia_vid_dev_stream_op stream_op;

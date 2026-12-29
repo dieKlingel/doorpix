@@ -43,11 +43,13 @@ pj_status_t factory_get_dev_info(pjmedia_vid_dev_factory *f, unsigned int index,
 pj_status_t factory_create_stream(pjmedia_vid_dev_factory *pj_factory, pjmedia_vid_dev_param *param, const pjmedia_vid_dev_cb *cb, void *user_data, pjmedia_vid_dev_stream **p_vid_strm)
 {
 	factory_t *factory = (factory_t *)pj_factory;
+	pj_pool_t *pool = pj_pool_create(factory->pool_factory, "stream%p", 512, 512, NULL);
 
-	stream_t *stream = PJ_POOL_ZALLOC_T(factory->pool, stream_t);
+	stream_t *stream = PJ_POOL_ZALLOC_T(pool, stream_t);
 	stream->pool_factory = factory->pool_factory;
-	stream->pool = factory->pool;
+	stream->pool = pool;
 	stream->base.op = &stream_op;
+	stream->id = -1;
 
 	// output
 	*p_vid_strm = &stream->base;

@@ -13,8 +13,9 @@ pjmedia_vid_dev_stream_op stream_op = {
 	.destroy = &stream_destroy,
 };
 
-pj_status_t stream_get_frame(pjmedia_vid_dev_stream *stream, pjmedia_frame *frame)
+pj_status_t stream_get_frame(pjmedia_vid_dev_stream *pj_stream, pjmedia_frame *frame)
 {
+	stream_t *stream = (stream_t *)pj_stream;
 	int success = go_stream_get_frame(stream, frame);
     if (success != PJ_SUCCESS) {
         return success;
@@ -32,32 +33,30 @@ pj_status_t stream_destroy(pjmedia_vid_dev_stream *pj_stream)
 	return PJ_SUCCESS;
 }
 
-pj_status_t stream_start(pjmedia_vid_dev_stream *stream)
+pj_status_t stream_start(pjmedia_vid_dev_stream *pj_stream)
 {
-    printf("stream_start\n");
+	stream_t *stream = (stream_t *)pj_stream;
 	return go_stream_start(stream);
 }
 
-pj_status_t stream_stop(pjmedia_vid_dev_stream *stream)
+pj_status_t stream_stop(pjmedia_vid_dev_stream *pj_stream)
 {
+	stream_t *stream = (stream_t *)pj_stream;
 	return go_stream_stop(stream);
 }
 
 pj_status_t stream_get_cap(pjmedia_vid_dev_stream *stream, pjmedia_vid_dev_cap cap, void *value)
 {
-	printf("stream_get_cap\n");
 	return PJ_SUCCESS;
 }
 
 pj_status_t stream_set_cap(pjmedia_vid_dev_stream *stream, pjmedia_vid_dev_cap cap, const void *value)
 {
-	printf("stream_set_cap\n");
 	return PJ_SUCCESS;
 }
 
 pj_status_t stream_get_param(pjmedia_vid_dev_stream *stream, pjmedia_vid_dev_param *param)
 {
-	printf("stream_get_param\n");
 	return PJ_SUCCESS;
 }
 

@@ -39,6 +39,10 @@ func NewGstDriver(input string) (*GstDriver, error) {
 	return driver, nil
 }
 
+func (d *GstDriver) Name() string {
+	return "gst-camera-driver"
+}
+
 func (d *GstDriver) GetAppSinkByName(name string) (*app.Sink, error) {
 	rawName := fmt.Sprintf("appsink-%s", strings.ToLower(name))
 	element, err := d.gstPipeline.GetElementByName(rawName)
@@ -112,17 +116,19 @@ func (d *GstDriver) setState(state gst.State) error {
 	currentState := d.gstPipeline.GetCurrentState()
 
 	if currentState == state {
-		slog.Debug("ignoring request to change camera pipeline state, it is already in the desired state", "state", state.String())
+		slog.Debug("gst-camera-driver: ignoring request to change camera pipeline state, it is already in the desired state", "state", state.String())
 		return nil
 	}
 
-	slog.Debug("changing camera pipeline state", "from", currentState.String(), "to", state)
+	slog.Debug("gst-camera-driver: changing camera pipeline state", "from", currentState.String(), "to", state.String())
 
 	err := d.gstPipeline.BlockSetState(state)
 	if err != nil {
+		slog.Debug("gst-camera-drvier: an error occoured changing the camera pipeline state", "from", currentState.String(), "to", state.String(), "error", err.Error())
 		return err
 	}
 
+	slog.Debug("gst-camera-driver: successfuly changed camera pipeline state", "from", currentState.String(), "to", state.String())
 	return nil
 }
 

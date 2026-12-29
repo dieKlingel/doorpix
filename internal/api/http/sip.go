@@ -14,7 +14,7 @@ type CreateCallRequest struct {
 }
 
 func (s *Server) getAllSipCalls(w http.ResponseWriter, r *http.Request) {
-	slog.DebugContext(r.Context(), "http.sip.get-all-calls")
+	slog.DebugContext(r.Context(), "http: get all sip calls")
 	calls := s.useragent.Calls()
 
 	w.Header().Set(HeaderContentType, ContentTypeApplicationJson)
@@ -33,7 +33,7 @@ func (s *Server) getSipCallById(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.DebugContext(r.Context(), "http.sip.get-call-by-id", "id", id)
+	slog.DebugContext(r.Context(), "http: get sip call by id", "id", id)
 	call := s.useragent.CallById(id)
 
 	w.Header().Set(HeaderContentType, ContentTypeApplicationJson)
@@ -57,7 +57,7 @@ func (s *Server) hangupSipCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.DebugContext(r.Context(), "http.sip.hangup-call", "id", id)
+	slog.DebugContext(r.Context(), "http: hangup sip call", "id", id)
 	s.useragent.Hangup(id)
 
 	w.Header().Set(HeaderContentType, ContentTypeApplicationJson)
@@ -67,7 +67,7 @@ func (s *Server) hangupSipCall(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getSipAccount(w http.ResponseWriter, r *http.Request) {
 	payload := any(struct{}{})
 	info := s.useragent.AccountInfo()
-	slog.DebugContext(r.Context(), "http.sip.get-account")
+	slog.DebugContext(r.Context(), "http: get sip account")
 
 	if info != nil {
 		payload = info
@@ -89,7 +89,7 @@ func (s *Server) createSipCall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.DebugContext(r.Context(), "http.sip.create-call", "uri", body.Uri)
+	slog.DebugContext(r.Context(), "http: create sip call", "uri", body.Uri)
 	call, err := s.useragent.Invite(body.Uri)
 	if err != nil {
 		if errors.Is(err, sip.ErrInvalidUri) {

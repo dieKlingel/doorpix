@@ -125,6 +125,8 @@ func (ua *UserAgent) Invite(uri string) (*CallInfo, error) {
 
 	osThread.invoke(func() {
 		op := pjsua2.NewCallOpParam()
+		op.GetOpt().SetVideoCount(1)
+		op.GetOpt().SetAudioCount(1)
 
 		call.delegate.MakeCall(uri, op)
 		// has to be after MakeCall, before MakeCall the id is unknown and is -1

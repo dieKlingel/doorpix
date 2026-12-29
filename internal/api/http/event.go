@@ -23,7 +23,7 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.DebugContext(r.Context(), "http.event.create", "channel", body.Channel, "properties", body.Properties)
+	slog.DebugContext(r.Context(), "http: create event", "channel", body.Channel, "properties", body.Properties)
 
 	properties := maps.Clone(body.Properties)
 	if properties == nil {

@@ -14,11 +14,10 @@ type Call struct {
 }
 
 func NewCall(acc *Account) *Call {
-	slog.Debug("sip.call.new")
-
 	call := &Call{
 		account: acc,
 	}
+
 	osThread.invoke(func() {
 		delegate := pjsua2.NewDirectorCall(call, acc.delegate)
 		call.delegate = delegate
@@ -28,11 +27,12 @@ func NewCall(acc *Account) *Call {
 }
 
 func NewCallFromId(acc *Account, id int) *Call {
-	slog.Debug("sip.call.new-from-id", "id", id)
+	slog.Debug("sip: create new call from id", "id", id)
 
 	call := &Call{
 		account: acc,
 	}
+
 	osThread.invoke(func() {
 		delegate := pjsua2.NewDirectorCall(call, acc.delegate, id)
 		call.delegate = delegate
@@ -48,7 +48,7 @@ func (c *Call) OnCallState(param pjsua2.OnCallStateParam) {
 	stateText := info.GetStateText()
 	remote := Uri(info.GetRemoteUri())
 
-	slog.Debug("sip.call.state-change", "id", id, "state", state, "text", stateText, "remote", remote)
+	slog.Debug("sip: call state changed", "id", id, "state", state, "text", stateText, "remote", remote)
 
 	c.account.eventbus.Emit(fmt.Sprintf("system/doorpix/calls/%d/state", id), CallStateChangedEvent{
 		Id:        strconv.Itoa(id),
@@ -68,7 +68,7 @@ func (c *Call) OnCallMediaState(arg2 pjsua2.OnCallMediaStateParam) {
 	id := info.GetId()
 	remote := Uri(info.GetRemoteUri())
 
-	slog.Debug("sip.call.media-state-changed", "id", id, "remote", remote)
+	slog.Debug("sip: call media state changed", "id", id, "remote", remote)
 
 	// from: https://github.com/pjsip/pjproject/blob/f8f0a26c79520a662edc93df4c61c8dcf0973d22/pjsip-apps/src/pygui/call.py#L54
 	mediaInfos := c.delegate.GetInfo().GetMedia()
@@ -88,10 +88,15 @@ func (c *Call) OnCallMediaState(arg2 pjsua2.OnCallMediaStateParam) {
 				audioMedia.StartTransmit(osThread.endpoint.AudDevManager().GetPlaybackDevMedia())
 			}
 		case MediaType(pjsua2.PJMEDIA_TYPE_VIDEO):
-			// TODO: unsure if we nedd todo anything for audio, as autoTransmitOutgoing is used
+			// TODO: unsure if we nedd todo anything for video, as autoTransmitOutgoing is used
 		}
 	}
 }
+
+func (c *Call) OnStreamPreCreate(arg2 pjsua2.OnStreamPreCreateParam) {}
+func (c *Call) OnStreamCreated(arg2 pjsua2.OnStreamCreatedParam)     {}
+func (c *Call) OnStreamDestroyed(arg2 pjsua2.OnStreamDestroyedParam) {}
+func (c *Call) OnCallRxReinvite(arg2 pjsua2.OnCallRxReinviteParam)   {}
 
 func (c *Call) Info() *CallInfo {
 	var callInfo CallInfo

@@ -47,7 +47,7 @@ func (ua *bridge) invoke(f func()) {
 	close(done)
 
 	if !success {
-		slog.Error("the native os thread invocation did not finished successfully")
+		slog.Error("sip: the native os thread invocation did not finished successfully")
 	}
 }
 
@@ -57,6 +57,9 @@ func (ua *bridge) run() {
 	runtime.LockOSThread()
 
 	config := pjsua2.NewEpConfig()
+	config.GetLogConfig().SetLevel(1)
+	config.GetLogConfig().SetConsoleLevel(1)
+
 	ua.endpoint = pjsua2.NewEndpoint()
 	ua.endpoint.LibCreate()
 	ua.endpoint.LibInit(config)

@@ -29,10 +29,12 @@ func main() {
 
 	slog.SetLogLoggerLevel(slog.LevelDebug)
 
+	// starting with drop=true, can block the pipeline which requires async=false on the sink. Because each sink opens
+	// the valve on start, the valve should be drop=true on the start
 	gstdriver := must(camera.NewGstDriver(fmt.Sprintf(`
 		%s ! tee name=tee
-			tee. ! queue ! valve name=valve-http-camera ! jpegenc ! appsink name=appsink-http-camera
-			tee. ! queue ! valve name=valve-sip-camera ! videoscale ! videoconvert ! video/x-raw,format=I420,width=720,height=480 ! appsink name=appsink-sip-camera
+			tee. ! queue ! valve drop=true name=valve-http-camera ! jpegenc ! appsink async=false name=appsink-http-camera
+			tee. ! queue ! valve drop=true name=valve-sip-camera ! videoscale ! videoconvert ! video/x-raw,format=I420,width=720,height=480 ! appsink async=false name=appsink-sip-camera
 		`,
 		cfg.Camera.Device,
 	)))

@@ -2,11 +2,12 @@ package camera
 
 // #cgo pkg-config: --static libpjproject
 // #include "driver.h"
+// #include "stream.h"
 import "C"
 import (
 	"log/slog"
+	"math/rand/v2"
 	"sync"
-	"unsafe"
 
 	"github.com/dieklingel/doorpix/internal/media/camera"
 )
@@ -24,7 +25,7 @@ type Webcam interface {
 
 type CameraDriver struct {
 	webcam   Webcam
-	sessions map[uintptr]camera.Stream
+	sessions map[int32]camera.Stream
 	mutex    sync.Mutex
 }
 
@@ -37,7 +38,7 @@ func Register(name string, webcam Webcam) error {
 
 	driver = &CameraDriver{
 		webcam:   webcam,
-		sessions: make(map[uintptr]camera.Stream),
+		sessions: make(map[int32]camera.Stream),
 	}
 
 	status := C.Register(C.factory_options{
@@ -58,59 +59,67 @@ func Register(name string, webcam Webcam) error {
 }
 
 //export go_stream_start
-func go_stream_start(ptr unsafe.Pointer) C.int {
+func go_stream_start(ptr *C.stream_t) C.int {
 	driver.mutex.Lock()
 	defer driver.mutex.Unlock()
 
-	slog.Debug("start a new stream", "ptr", ptr, "driver", DRIVER_NAME)
+	id := rand.Int32()
+	slog.Debug("pjsua-camera-driver: start a new stream", "id", id, "driver", DRIVER_NAME)
+	ptr.id = C.int(id)
 
 	session, err := driver.webcam.Start()
 
 	if err != nil {
-		slog.Debug("driver: failed to start stream", "error", err.Error())
+		slog.Debug("driver: failed to start stream", "id", id, "error", err.Error())
 		return PJ_FAILURE
 	}
 
-	driver.sessions[uintptr(ptr)] = session
+	if _, exists := driver.sessions[id]; exists {
+		panic("Ooh, wanted to start a stream with an id, which already exists. id=" + string(id))
+	}
+
+	driver.sessions[id] = session
 	return PJ_SUCCESS
 }
 
 //export go_stream_stop
-func go_stream_stop(ptr unsafe.Pointer) C.int {
+func go_stream_stop(ptr *C.stream_t) C.int {
 	driver.mutex.Lock()
 	defer driver.mutex.Unlock()
 
-	slog.Debug("stop a camera stream", "ptr", ptr, "driver", DRIVER_NAME)
+	id := int32(ptr.id)
+	slog.Debug("pjsua-camera-driver: stop a camera stream", "id", id, "driver", DRIVER_NAME)
 
-	session, exists := driver.sessions[uintptr(ptr)]
+	session, exists := driver.sessions[id]
 	if !exists {
 		return PJ_SUCCESS
 	}
 
 	err := session.Stop()
 	if err != nil {
-		slog.Debug("driver: failed to stop stream", "error", err.Error())
+		slog.Debug("pjsua-camera-driver: failed to stop stream", "error", err)
 		return PJ_FAILURE
 	}
 
-	delete(driver.sessions, uintptr(ptr))
+	delete(driver.sessions, id)
 	return PJ_SUCCESS
 }
 
 //export go_stream_get_frame
-func go_stream_get_frame(streamPtr *C.pjmedia_vid_dev_stream, framePtr *C.pjmedia_frame) C.int {
+func go_stream_get_frame(streamPtr *C.stream_t, framePtr *C.pjmedia_frame) C.int {
 	driver.mutex.Lock()
 	defer driver.mutex.Unlock()
 
-	ptr := unsafe.Pointer(streamPtr)
-	session, exists := driver.sessions[uintptr(ptr)]
+	id := int32(streamPtr.id)
+
+	session, exists := driver.sessions[id]
 	if !exists {
 		return PJ_FAILURE
 	}
 
 	frame, ok := <-session.Frame()
 	if !ok {
-		slog.Debug("driver: failed to get frame from session, as the channel was closed")
+		slog.Debug("pjsua-camera-driver: failed to get frame from stream, because the channel is already closed")
 		return PJ_FAILURE
 	}
 
@@ -119,7 +128,7 @@ func go_stream_get_frame(streamPtr *C.pjmedia_vid_dev_stream, framePtr *C.pjmedi
 
 	usedSize := min(expectedSize, recivedSize)
 	if expectedSize != recivedSize {
-		slog.Warn("driver: video frame size mismatch", "expected", expectedSize, "recived", recivedSize)
+		slog.Warn("pjsua-camera-driver: video frame size mismatch", "expected", expectedSize, "recived", recivedSize)
 	}
 
 	// The buffer size has to be of a size, that the whole image fits in it.
