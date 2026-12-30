@@ -15,21 +15,21 @@ type Invite struct {
 	UserAgent *sip.UserAgent
 }
 
-func (c *Invite) Run(ctx context.Context, options HandlerOptions) error {
+func (c *Invite) Run(ctx context.Context, options HandlerOptions) (Vars, error) {
 	inviteOptions := &InviteOptions{}
 	err := unmarshal(options, inviteOptions)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	slog.DebugContext(ctx, "actions.sip-invite.run", "to", inviteOptions.Uri)
 
 	_, err = c.UserAgent.Invite(inviteOptions.Uri)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return Vars{}, nil
 }
 
 type MessageOptions struct {
@@ -42,33 +42,33 @@ type Message struct {
 	UserAgent *sip.UserAgent
 }
 
-func (m *Message) Run(ctx context.Context, options HandlerOptions) error {
+func (m *Message) Run(ctx context.Context, options HandlerOptions) (Vars, error) {
 	messageOptions := &MessageOptions{}
 	err := unmarshal(options, messageOptions)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	to, err := render(messageOptions.To, options)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	contentType, err := render(messageOptions.ContentType, options)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	content, err := render(messageOptions.Content, options)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	slog.DebugContext(ctx, "actions: send sip message", "to", to)
 	err = m.UserAgent.SendMessage(to, contentType, content)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return Vars{}, nil
 }

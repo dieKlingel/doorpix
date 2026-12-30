@@ -8,9 +8,10 @@ import (
 )
 
 type HandlerOptions = map[string]any
+type Vars = map[string]string
 
 type Handler interface {
-	Run(context.Context, HandlerOptions) error
+	Run(context.Context, HandlerOptions) (Vars, error)
 }
 
 func unmarshal(src HandlerOptions, dst any) error {

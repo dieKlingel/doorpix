@@ -3,7 +3,6 @@ package actions
 import (
 	"context"
 	"fmt"
-	"maps"
 	"strconv"
 	"strings"
 
@@ -15,12 +14,21 @@ type Runner struct {
 	Registry *Registry
 }
 
-func (r *Runner) Handle(event string, steps []Step) {
-	_ = r.EventBus.Subscribe(event, func(channel string, event any) error {
+func (r *Runner) Handle(c string, steps []Step) {
+	_ = r.EventBus.Subscribe(c, func(channel string, event any) error {
 		ctx := context.Background()
 
+		vars := map[string]string{}
+
 		for _, step := range steps {
-			condition, err := render(step.If, step.Options)
+			opts := map[string]any{}
+			opts["Vars"] = vars
+			opts["Event"] = event
+			for key, value := range step.Options {
+				opts[key] = value
+			}
+
+			condition, err := render(step.If, opts)
 			if err != nil {
 				return err
 			}
@@ -45,12 +53,13 @@ func (r *Runner) Handle(event string, steps []Step) {
 				return fmt.Errorf("no handler for the type '%s' exists", step.Type)
 			}
 
-			options := maps.Clone(step.Options)
-			options["__event"] = event
-
-			err = handler.Run(ctx, options)
+			outVars, err := handler.Run(ctx, opts)
 			if err != nil {
 				return err
+			}
+
+			for k, v := range outVars {
+				vars[k] = v
 			}
 		}
 

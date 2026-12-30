@@ -3,7 +3,7 @@ sip:
   username: '{{ .DOORPIX_SIP_USERNAME }}'
   password: '{{ .DOORPIX_SIP_PASSWORD }}'
   realm: '{{ .DOORPIX_SIP_REALM }}'
-  domain: '{{ .DOORPIX_SIP_DOMAIN }}'
+  domain: '{{ or .DOORPIX_SIP_DOMAIN "" }}'
   whitelist:
     - sip:alice@localhost
 
@@ -21,4 +21,10 @@ events:
         with:
           silent: false
           cmd: |
-            echo "This event is triggered via webhook: {{ .__event.greeting }} (source: {{ .__event.__source }})"
+            echo "This event is triggered via webhook: {{ .Event.Greeting }} (source: {{ .Event.__source }})"
+            echo "Payload={{ .Event.Greeting }}" >> $VARS
+      - type: shell
+        with:
+          silent: false
+          cmd: |
+            echo "{{ .Vars.Payload }}"

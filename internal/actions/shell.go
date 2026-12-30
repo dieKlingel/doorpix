@@ -1,11 +1,13 @@
 package actions
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/dieklingel/doorpix/internal/config"
 )
@@ -20,7 +22,7 @@ type Shell struct {
 	Interpreter string
 }
 
-func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
+func (s *Shell) Run(ctx context.Context, options HandlerOptions) (Vars, error) {
 	slog.DebugContext(ctx, "actions.shell.run", "options", options)
 
 	shellOptions := &ShellOptions{
@@ -29,7 +31,7 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 
 	err := unmarshal(options, shellOptions)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	shell := s.Interpreter
@@ -39,14 +41,21 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 
 	script, err := render(shellOptions.Cmd, options)
 	if err != nil {
-		return err
+		return nil, err
 	}
+
+	varsfile, err := os.CreateTemp("", "doorpi-actions-*.env")
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(varsfile.Name())
 
 	cmd := exec.Command(shell, "-c", script)
 	cmd.Env = os.Environ()
 	for key, value := range shellOptions.Env {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", key, value))
 	}
+	cmd.Env = append(cmd.Env, "VARS="+varsfile.Name())
 
 	output, err := cmd.CombinedOutput()
 	if !shellOptions.Silent {
@@ -54,8 +63,23 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 	}
 
 	if err != nil {
-		return fmt.Errorf("shell action: %w", err)
+		return nil, fmt.Errorf("shell action: %w", err)
 	}
 
-	return nil
+	vars := Vars{}
+	reader := bufio.NewScanner(varsfile)
+	for reader.Scan() {
+		line := strings.TrimSpace(reader.Text())
+
+		parts := strings.SplitN(line, "=", 2)
+		key := parts[0]
+		value := ""
+		if len(parts) == 2 {
+			value = parts[1]
+		}
+
+		vars[key] = value
+	}
+
+	return vars, nil
 }
