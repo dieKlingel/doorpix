@@ -1,13 +1,11 @@
 package actions
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
-	"text/template"
 
 	"github.com/dieklingel/doorpix/internal/config"
 )
@@ -39,18 +37,12 @@ func (s *Shell) Run(ctx context.Context, options HandlerOptions) error {
 		shell = "sh"
 	}
 
-	tmpl, err := template.New("").Parse(shellOptions.Cmd)
-	if err != nil {
-		return nil
-	}
-
-	buff := bytes.Buffer{}
-	err = tmpl.Execute(&buff, options)
+	script, err := render(shellOptions.Cmd, options)
 	if err != nil {
 		return err
 	}
 
-	cmd := exec.Command(shell, "-c", buff.String())
+	cmd := exec.Command(shell, "-c", script)
 	cmd.Env = os.Environ()
 	for key, value := range shellOptions.Env {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%s", key, value))

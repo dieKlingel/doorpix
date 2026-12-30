@@ -5,7 +5,9 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"strings"
 
+	"github.com/dieklingel/doorpix/internal/api/sip/cpim"
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
 	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/dieklingel/go-pjproject/pjsua2"
@@ -104,20 +106,30 @@ func (acc *Account) OnIncomingCall(param pjsua2.OnIncomingCallParam) {
 		op.SetStatusCode(pjsua2.PJSIP_SC_OK)
 		call.delegate.Answer(op)
 
-		acc.eventbus.Emit(fmt.Sprintf("system/doorpix/calls:answer/%s", from), IncommingCallAnsweredEvent{
-			Id:   strconv.Itoa(id),
-			To:   to,
-			From: from,
-		})
+		go func() {
+			err := acc.eventbus.Emit(fmt.Sprintf("system/doorpix/calls:answer/%s", from), IncommingCallAnsweredEvent{
+				Id:   strconv.Itoa(id),
+				To:   to,
+				From: from,
+			})
+			if err != nil {
+				slog.Warn("sip: failed to emit answer incomming call event", "error", err)
+			}
+		}()
 	} else {
 		op.SetStatusCode(pjsua2.PJSIP_SC_DECLINE)
 		call.delegate.Answer(op)
 
-		acc.eventbus.Emit(fmt.Sprintf("system/doorpix/call:decline/%s", from), IncommingCallDeclinedEvent{
-			Id:   strconv.Itoa(id),
-			To:   to,
-			From: from,
-		})
+		go func() {
+			err := acc.eventbus.Emit(fmt.Sprintf("system/doorpix/call:decline/%s", from), IncommingCallDeclinedEvent{
+				Id:   strconv.Itoa(id),
+				To:   to,
+				From: from,
+			})
+			if err != nil {
+				slog.Warn("sip: failed to emit incomming call decline event", "error", err)
+			}
+		}()
 	}
 }
 
@@ -131,15 +143,62 @@ func (acc *Account) OnRegState(param pjsua2.OnRegStateParam) {
 	code := param.GetCode()
 
 	slog.Info("sip: registration state changed", "status", status, "reason", reason, "code", code)
-	acc.eventbus.Emit("system/doorpix/sip/account/state", RegistrationStateChangedEvent{
-		Status: status,
-		Reason: reason,
-		Code:   int(code),
-	})
+	go func() {
+		err := acc.eventbus.Emit("system/doorpix/sip/account/state", RegistrationStateChangedEvent{
+			Status: status,
+			Reason: reason,
+			Code:   int(code),
+		})
+		if err != nil {
+			slog.Warn("sip: failed to emit registration state changed event", "error", err)
+		}
+	}()
 }
 
-func (acc *Account) OnIncomingSubscribe(arg2 pjsua2.OnIncomingSubscribeParam)       {}
-func (acc *Account) OnInstantMessage(param pjsua2.OnInstantMessageParam)            {}
+func (acc *Account) OnIncomingSubscribe(arg2 pjsua2.OnIncomingSubscribeParam) {}
+
+func (acc *Account) OnInstantMessage(param pjsua2.OnInstantMessageParam) {
+	from := Uri(param.GetFromUri())
+	to := Uri(param.GetToUri())
+	contentType := param.GetContentType()
+
+	isWhitelisted := slices.Contains(acc.whitelist, from)
+	if !isWhitelisted {
+		slog.Debug("sip: received non whitelisted message", "from", from, "to", to)
+		return
+	}
+
+	if contentType != "message/cpim" {
+		return
+	}
+
+	parser := cpim.Parser{}
+	msg, err := parser.Parse(strings.NewReader(param.GetRdata().GetWholeMsg()))
+	if err != nil {
+		slog.Warn("sip: could not parse cpim message", "from", from, "to", to, "error", err)
+		return
+	}
+
+	if msg.ContentType() == "application/im-iscomposing+xml" || msg.ContentType() == "message/imdn+xml" {
+		// ignore typing indication and message delivery notifications
+		return
+	}
+
+	slog.Debug("sip: incomming message received", "from", from, "to", to, "content-type", msg.ContentType(), "content", msg.Body)
+	if msg.Metadata.Get("Content-Type") == "text/plain" {
+		go func() {
+			err = acc.eventbus.Emit("system/doorpix/sip/message", InstantMessageReceivedEvent{
+				From:    from,
+				To:      to,
+				Content: msg.Body,
+			})
+			if err != nil {
+				slog.Warn("sip: failed to emit instant message received event", "error", err)
+			}
+		}()
+	}
+}
+
 func (acc *Account) OnInstantMessageStatus(arg2 pjsua2.OnInstantMessageStatusParam) {}
 func (acc *Account) OnSendRequest(arg2 pjsua2.OnSendRequestParam)                   {}
 func (acc *Account) OnTypingIndication(arg2 pjsua2.OnTypingIndicationParam)         {}

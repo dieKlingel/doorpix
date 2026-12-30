@@ -30,3 +30,9 @@ type RegistrationStateChangedEvent struct {
 	Reason string `json:"reason"`
 	Code   int    `json:"code"`
 }
+
+type InstantMessageReceivedEvent struct {
+	From    string `json:"from"`
+	To      string `json:"to"`
+	Content string `json:"content"`
+}

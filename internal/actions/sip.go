@@ -48,9 +48,18 @@ func (m *Message) Run(ctx context.Context, options HandlerOptions) error {
 		return err
 	}
 
-	slog.DebugContext(ctx, "actions.sip-message.run", "to", messageOptions.To)
+	to, err := render(messageOptions.To, options)
+	if err != nil {
+		return err
+	}
 
-	err = m.UserAgent.SendMessage(messageOptions.To, messageOptions.Content)
+	content, err := render(messageOptions.Content, options)
+	if err != nil {
+		return err
+	}
+
+	slog.DebugContext(ctx, "actions: send sip message", "to", to)
+	err = m.UserAgent.SendMessage(to, content)
 	if err != nil {
 		return err
 	}

@@ -1,8 +1,10 @@
 package actions
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"text/template"
 )
 
 type HandlerOptions = map[string]any
@@ -18,4 +20,19 @@ func unmarshal(src HandlerOptions, dst any) error {
 	}
 
 	return json.Unmarshal(jsonOpts, dst)
+}
+
+func render(raw string, options HandlerOptions) (string, error) {
+	tmpl, err := template.New("").Parse(raw)
+	if err != nil {
+		return "", nil
+	}
+
+	buff := bytes.Buffer{}
+	err = tmpl.Execute(&buff, options)
+	if err != nil {
+		return "", err
+	}
+
+	return buff.String(), nil
 }
