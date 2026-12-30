@@ -162,20 +162,30 @@ func (ua *UserAgent) Hangup(id int) {
 	})
 }
 
-func (ua *UserAgent) SendMessage(uri string, body string) error {
+func (ua *UserAgent) SendMessage(uri string, contentType string, body string) error {
 	if ua.account == nil {
 		return ErrNotReady
 	}
 
 	osThread.invoke(func() {
-		buddy := pjsua2.NewBuddy()
 		cfg := pjsua2.NewBuddyConfig()
 		cfg.SetUri(uri)
+
+		buddy := pjsua2.NewBuddy()
 		buddy.Create(ua.account.delegate, cfg)
 
 		param := pjsua2.NewSendInstantMessageParam()
+		if contentType != "" {
+			// default is text/plain if not set otherwise
+			param.SetContentType(contentType)
+		}
+
 		param.SetContent(body)
 		buddy.SendInstantMessage(param)
+
+		pjsua2.DeleteBuddy(buddy)
+		pjsua2.DeleteBuddyConfig(cfg)
+		pjsua2.DeleteSendInstantMessageParam(param)
 	})
 
 	return nil

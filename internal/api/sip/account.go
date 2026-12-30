@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/dieklingel/doorpix/internal/api/sip/cpim"
 	cameradriver "github.com/dieklingel/doorpix/internal/api/sip/driver/camera"
@@ -172,8 +171,7 @@ func (acc *Account) OnInstantMessage(param pjsua2.OnInstantMessageParam) {
 		return
 	}
 
-	parser := cpim.Parser{}
-	msg, err := parser.Parse(strings.NewReader(param.GetRdata().GetWholeMsg()))
+	msg, err := cpim.DecodeString(param.GetRdata().GetWholeMsg())
 	if err != nil {
 		slog.Warn("sip: could not parse cpim message", "from", from, "to", to, "error", err)
 		return

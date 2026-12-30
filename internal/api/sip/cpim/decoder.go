@@ -11,9 +11,18 @@ import (
 	"strings"
 )
 
-type Parser struct{}
+func DecodeString(data string) (*Message, error) {
+	return Decode(strings.NewReader(data))
+}
 
-func (p *Parser) Parse(r io.Reader) (*Message, error) {
+func Decode(r io.Reader) (*Message, error) {
+	decoder := Decoder{}
+	return decoder.Decode(r)
+}
+
+type Decoder struct{}
+
+func (p *Decoder) Decode(r io.Reader) (*Message, error) {
 	imReader := bufio.NewReader(r)
 
 	_, err := readLine(imReader) // MESSAGE line

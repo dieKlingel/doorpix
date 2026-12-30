@@ -33,8 +33,9 @@ func (c *Invite) Run(ctx context.Context, options HandlerOptions) error {
 }
 
 type MessageOptions struct {
-	To      string `json:"to"`
-	Content string `json:"content"`
+	To          string `json:"to"`
+	ContentType string `json:"contentType"`
+	Content     string `json:"content"`
 }
 
 type Message struct {
@@ -53,13 +54,18 @@ func (m *Message) Run(ctx context.Context, options HandlerOptions) error {
 		return err
 	}
 
+	contentType, err := render(messageOptions.ContentType, options)
+	if err != nil {
+		return err
+	}
+
 	content, err := render(messageOptions.Content, options)
 	if err != nil {
 		return err
 	}
 
 	slog.DebugContext(ctx, "actions: send sip message", "to", to)
-	err = m.UserAgent.SendMessage(to, content)
+	err = m.UserAgent.SendMessage(to, contentType, content)
 	if err != nil {
 		return err
 	}
