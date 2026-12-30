@@ -75,6 +75,7 @@ func main() {
 		for _, s := range eventhandler.Steps {
 			steps = append(steps, actions.Step{
 				Type:    s.Type,
+				If:      s.If,
 				Options: s.Properties,
 			})
 		}

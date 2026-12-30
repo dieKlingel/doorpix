@@ -8,6 +8,7 @@ var ServiceType = map[string]string{
 
 type Step struct {
 	Type       string         `yaml:"type"`
+	If         string         `yaml:"if"`
 	Properties map[string]any `yaml:"with"`
 }
 

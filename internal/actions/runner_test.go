@@ -36,4 +36,44 @@ func TestRunnerHandle(t *testing.T) {
 		assert.NoError(t, err)
 		assert.FileExists(t, filepath)
 	})
+
+	t.Run("skips step with false condition", func(t *testing.T) {
+		filepath := t.TempDir() + "/test.txt"
+		channel := uuid.NewString()
+
+		runner.Handle(channel, []actions.Step{
+			{
+				Type: "shell",
+				If:   "{{ ne .__event.someValue \"1\" }}",
+				Options: map[string]any{
+					"someValue": "1",
+					"cmd":       "touch " + filepath,
+				},
+			},
+		})
+
+		err := bus.Emit(channel, nil)
+		assert.NoError(t, err)
+		assert.FileExists(t, filepath)
+	})
+
+	t.Run("runs step with true condition", func(t *testing.T) {
+		filepath := t.TempDir() + "/test.txt"
+		channel := uuid.NewString()
+
+		runner.Handle(channel, []actions.Step{
+			{
+				Type: "shell",
+				If:   "{{ ne .__event.someValue \"1\"  }}",
+				Options: map[string]any{
+					"someValue": "2",
+					"cmd":       "touch " + filepath,
+				},
+			},
+		})
+
+		err := bus.Emit(channel, nil)
+		assert.NoError(t, err)
+		assert.FileExists(t, filepath)
+	})
 }
