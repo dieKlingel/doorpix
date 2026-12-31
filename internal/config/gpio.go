@@ -17,7 +17,7 @@ func (gpio *GpioConfig) UnmarshalYAML(node *yaml.Node) error {
 	raw := struct {
 		Enabled      BoolTmpl       `yaml:"enabled"`
 		Chip         StringTmpl     `yaml:"chip"`
-		DebounceTime *time.Duration `yaml:"debounce-time"`
+		DebounceTime *time.Duration `yaml:"debounceTime"`
 		Inputs       []IntTmpl      `yaml:"inputs"`
 	}{
 		Enabled: true,

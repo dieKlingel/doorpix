@@ -2,33 +2,39 @@ package gpio
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/dieklingel/doorpix/internal/eventbus"
 	"github.com/warthog618/go-gpiocdev"
 )
 
-type ServiceProps struct {
+type ControllerProps struct {
 	Chip         string
 	Inputs       []int
 	DebounceTime time.Duration
+	EventBus     *eventbus.Bus
 }
 
-type Service struct {
+type Controller struct {
 	chip         string
 	inputs       []int
 	debounceTime time.Duration
 	lines        *gpiocdev.Lines
+	eventbus     *eventbus.Bus
 }
 
-func NewService(props ServiceProps) *Service {
-	return &Service{
+func NewController(props ControllerProps) *Controller {
+	return &Controller{
 		chip:         props.Chip,
 		inputs:       props.Inputs,
 		debounceTime: props.DebounceTime,
+		eventbus:     props.EventBus,
 	}
 }
 
-func (c *Service) Start() error {
+func (c *Controller) Listen() error {
 	lines, err := gpiocdev.RequestLines(
 		c.chip,
 		c.inputs,
@@ -47,8 +53,8 @@ func (c *Service) Start() error {
 	return nil
 }
 
-func (c *Service) OnGpioEvent(evt gpiocdev.LineEvent) {
-	/* edge := "unknown"
+func (c *Controller) OnGpioEvent(evt gpiocdev.LineEvent) {
+	edge := "unknown"
 	switch evt.Type {
 	case gpiocdev.LineEventFallingEdge:
 		edge = "falling"
@@ -56,16 +62,18 @@ func (c *Service) OnGpioEvent(evt gpiocdev.LineEvent) {
 		edge = "rising"
 	}
 
-	// TODO emit event
-		fmt.Sprintf("system/doorpix/gpio/%d/%s", evt.Offset, edge),
-		"edge", edge,
-		"input", evt.Offset,
-		"chip", c.chip,
-		"timestamp", evt.Timestamp,
-	*/
+	err := c.eventbus.Emit(fmt.Sprintf("system/doorpix/gpio/%d/%s", evt.Offset, edge), InputChangedEvent{
+		Edge:      edge,
+		Pin:       evt.Offset,
+		Chip:      c.chip,
+		Timestamp: evt.Timestamp,
+	})
+	if err != nil {
+		slog.Warn("gpio: failed to emit input changed event", "error", err)
+	}
 }
 
-func (c *Service) Stop(ctx context.Context) error {
+func (c *Controller) Shutdown(ctx context.Context) error {
 	if c.lines != nil {
 		err := c.lines.Close()
 		if err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/dieklingel/doorpix/internal/api/sip"
 	"github.com/dieklingel/doorpix/internal/config"
 	"github.com/dieklingel/doorpix/internal/eventbus"
+	"github.com/dieklingel/doorpix/internal/gpio"
 	"github.com/dieklingel/doorpix/internal/media/camera"
 )
 
@@ -60,6 +61,13 @@ func main() {
 		Password:  string(cfg.Http.Auth.Password),
 	})
 
+	gpiocontroller := gpio.NewController(gpio.ControllerProps{
+		Chip:         cfg.Gpio.Chip,
+		Inputs:       cfg.Gpio.Inputs,
+		DebounceTime: cfg.Gpio.DebounceTime,
+		EventBus:     bus,
+	})
+
 	registry := actions.NewRegistry()
 	registry.Handler("shell", &actions.Shell{})
 	registry.Handler("invite", &actions.Invite{UserAgent: useragent})
@@ -97,6 +105,13 @@ func main() {
 		}
 	}
 
+	if cfg.Gpio.Enabled {
+		err := gpiocontroller.Listen()
+		if err != nil {
+			panic(err.Error())
+		}
+	}
+
 	slog.Info("doorpix.running")
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt)
@@ -111,6 +126,11 @@ func main() {
 	}
 
 	err = useragent.Shutdown(ctx)
+	if err != nil {
+		panic(err.Error())
+	}
+
+	err = gpiocontroller.Shutdown(ctx)
 	if err != nil {
 		panic(err.Error())
 	}
